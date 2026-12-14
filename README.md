@@ -32,6 +32,62 @@ print(db.shortest_passive_path("女巫", ["心灵升华", "异能魔力"])["tota
 
 多目标路线采用贪心算法，可能存在更省点的路径。技能数值排行按表头和数值筛选，涉及伤害上限或复合条件时请核对原始等级表。
 
+## 天赋树截图匹配（实验性）
+
+[`match_passives.py`](match_passives.py) 用已知节点校准截图的缩放和平移，沿天赋图的直线和圆弧检查金色高亮。脚本在本地读取图片和数据库，向标准输出打印 JSON，不修改图片或存档。
+
+### 游戏截图只用一个中心锚点
+
+保持 **2560×1440 原图**和标定时的游戏缩放。搜索一个天赋并让它居中，移开鼠标，等镜头停稳再截图。下次只需提供图片和中心天赋名。
+
+```sh
+python -m pip install Pillow
+python -X utf8 match_passives.py screenshot.png --center "勇氣與榮耀"
+```
+
+单独使用 `--center` 会自动开启游戏模式，按固定比例 **0.144036 像素/天赋图坐标单位** 换算。该值取自两张同一缩放的截图。脚本在此分辨率下排除固定标题、右侧搜索栏、底部技能栏等遮挡。手动指定 `--bounds` 会改用指定区域。
+
+如果中心天赋的替换名称或替换 ID 只属于一个职业，脚本会自动推断该职业，例如上例中的决斗者。通用天赋或位置 ID 请显式指定职业。名称重复时请用位置 ID。
+
+```sh
+python -X utf8 match_passives.py screenshot.png --class-name Duelist --center 44605
+```
+
+职业共用起点时，同一位置的天赋名称和效果可能不同。脚本保留图上的位置 ID，按职业的 `overridePairs` 读取 `skillOverrides`。例如位置 44605 对应决斗者的 63630（Guts and Glory）或佣兵的 55544（Remorseless）。检查报告里的 `class_name` 和 `class_inferred`。无法确定职业时会输出 `class_warning`。
+
+中心点只用于定位，搜索高亮不会直接计入加点。单点模式下 `scale_source` 为 `fixed`，中心误差为零无法证明缩放准确。可用 `--probe X Y` 核对远处节点。若原图未居中但比例未变，可用 `--game --class-name Duelist --anchor 44605 X Y` 指定一个已知节点的像素位置。若改变了缩放或分辨率，请按下文重新标定。
+
+### 复现规划器样图
+
+只有截图识别需要 Pillow。以下命令可直接在仓库根目录复现两张样图的结果。
+
+```sh
+python -X utf8 match_passives.py assets/screenshots/demo-passive-planner.jpg --anchor 54447 409 323 --anchor 50986 409 468 --anchor 61525 348 360 --anchor 44683 471 360 --bounds 13 65 800 580 --probe 433 248
+python -X utf8 match_passives.py assets/screenshots/tutorial/11-tree-bfs.jpg --anchor 54447 953 1987 --anchor 45918 135 903 --anchor 57513 1516 713 --bounds 53 325 1599 2376 --probe 282 545
+python -m unittest tests.test_match_passives -v
+```
+
+用仓库的 1.0 天赋图，两张样图分别得到 11 个和 26 个候选节点，不计起点。第二张展示的是规划路线。脚本目前无法区分预览、推荐和实际加点。
+
+游戏客户端截图请加 `--game`。该模式读取同版本 `raw_tree_cn.json` 中跨组连线的圆心，同时检查高亮线和节点金框。用 `--bounds` 排除标题、聊天窗和技能栏。展开的升华树会移动到主树起点附近，需要单独标定和运行。若职业起点在范围内，且仅一个直接相邻的主树节点接入了高亮路线，脚本可能推断起点的第一条连线。请核对 `inferred_start_links`，这些推断不计入像素测得的 `edges_with_coverage`。目前在两张同一角色的 2560×1440 客户端截图上试过，其他缩放和画面设置仍需验证。
+
+### 重新标定缩放
+
+用 `--game --center` 加至少一个较远的 `--anchor` 可以重新拟合比例，固定中心不变。多个地标可以检查误差。以下坐标只适用于本次 2560×1440 样本。
+
+```sh
+python -X utf8 match_passives.py screenshot.png --game --class-name Duelist --center "Guts and Glory" --anchor 59915 1237 565 --anchor 47363 1091 1043 --anchor 18923 1793 1319 --bounds 950 520 1860 1416
+```
+
+如果没有固定中心，可用多个普通标定点。
+
+1. 保留原图比例、职业起点和点亮路径，关闭路线预览，移开悬浮卡。未使用固定中心时建议清空搜索。裁图或改变缩放后需要重新标定。
+2. 在 [天赋图数据](output/passive_tree/poe2_passive_graph.json) 的 `class_starts` 或 `nodes` 中找出标志性节点 ID。用 `--anchor ID X Y` 指定至少两个相距较远的节点中心，建议选三个分布在不同方向的节点。坐标从原图左上角开始，向右、向下递增。
+3. 可用 `--bounds 左 上 右 下` 排除面板，右边界和下边界不包含在内。用 `--probe X Y` 检查一个未参与标定的节点。所有参数均使用原图像素坐标。
+4. 先看 `anchor_errors_px` 和 `probes` 中的像素偏差。确认定位正确后，再看 `routes` 和 `candidates`。缺少起点或同时连到多个起点的片段放在 `review_groups`，不会自动补路。
+
+`edges_with_coverage` 每行记录两端 ID 和连线中段的高亮采样命中比例。可用 `--threshold` 调整覆盖率下限（默认 0.8），用 `--min-red` 调整红通道亮度下限（默认 135）。遮挡、其他颜色的武器组和单独点亮的节点都可能漏检。复测时可从 JSON 取回标定点、识别范围和阈值。
+
 ## 内置离线知识库总览
 
 所有数据均抓取自 `poe2db.tw/cn/` 并结构化存储于 `output/` 目录：
