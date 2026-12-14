@@ -113,11 +113,11 @@ class CompressionTests(HttpServerTestCase):
     # 小响应不值得压
     # ------------------------------------------------------------------
     def test_small_payload_is_not_compressed(self):
-        status, headers, body = self.request("/api/settings", headers=self.GZIP)
+        status, headers, body = self.request("/api/hover_data?scope=unknown", headers=self.GZIP)
         self.assertEqual(status, 200)
         self.assertLess(len(body), self.web_ui.COMPRESS_MIN_BYTES)
         self.assertIsNone(headers.get("Content-Encoding"), "小载荷不应压缩")
-        self.assertIn("settings", json.loads(body.decode("utf-8")))
+        self.assertEqual(json.loads(body.decode("utf-8")), {})
 
     # ------------------------------------------------------------------
     # 首页 HTML
@@ -141,7 +141,7 @@ class CompressionTests(HttpServerTestCase):
     # 缓存正确性
     # ------------------------------------------------------------------
     def test_vary_header_declared(self):
-        for path in ("/", "/api/passive_graph", "/api/settings"):
+        for path in ("/", "/api/passive_graph", "/api/hover_data?scope=unknown"):
             with self.subTest(path=path):
                 _, headers, _ = self.request(path, headers=self.GZIP)
                 self.assertEqual(

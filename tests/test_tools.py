@@ -1,9 +1,4 @@
-"""确定性工具层的行为测试。
-
-AI 的价值上限取决于这些工具的正确性：模型只负责挑工具和措辞，检索、排序、
-算点、算概率这些“会出错就毁掉答案”的部分全在这里。因此每个工具都锁定
-返回结构与关键语义，而不是具体某个赛季的数值。
-"""
+"""离线查询、排序、寻路和词缀概率的回归测试。"""
 from __future__ import annotations
 
 import sys
@@ -16,7 +11,7 @@ if str(ROOT) not in sys.path:
 
 from tests import fixtures  # noqa: E402
 
-import agent_demo  # noqa: E402
+import database  # noqa: E402
 
 
 class ToolTests(unittest.TestCase):
@@ -189,10 +184,10 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(counts, sorted(counts, reverse=True), "标签条应按出现次数降序")
 
     def test_normalize_skill_tag(self):
-        self.assertEqual(agent_demo.normalize_skill_tag(" 类别: 晕眩 "), "晕眩")
-        self.assertEqual(agent_demo.normalize_skill_tag("类别：处决"), "处决")
-        self.assertEqual(agent_demo.normalize_skill_tag("等级: (1—20)"), "")
-        self.assertEqual(agent_demo.normalize_skill_tag("火焰"), "火焰")
+        self.assertEqual(database.normalize_skill_tag(" 类别: 晕眩 "), "晕眩")
+        self.assertEqual(database.normalize_skill_tag("类别：处决"), "处决")
+        self.assertEqual(database.normalize_skill_tag("等级: (1—20)"), "")
+        self.assertEqual(database.normalize_skill_tag("火焰"), "火焰")
 
     def test_search_skills_tag_filter_is_and(self):
         fire = self.db.search_skills(tags=["火焰"], limit=0)
@@ -366,7 +361,7 @@ class ToolTests(unittest.TestCase):
 
         res2 = db.shortest_passive_path(fixtures.class_start_name(db), ["也不存在的天赋"])
         self.assertIn("error", res2)
-        self.assertIn("未找到", res2["error"], "目标解析失败时应明确告知模型去重新查名")
+        self.assertIn("未找到", res2["error"], "目标解析失败时应提示重新查名")
 
     def test_shortest_path_requires_targets(self):
         res = self.db.shortest_passive_path(fixtures.class_start_name(self.db), [])
@@ -426,15 +421,15 @@ class SlangSynonymTests(unittest.TestCase):
         cls.db = fixtures.get_db()
 
     def test_normalize_query_preserves_longer_and_exact_rules(self):
-        self.assertEqual(agent_demo.normalize_query_text("削切"), "消减预兆")
-        self.assertEqual(agent_demo.normalize_query_text("切"), "消减预兆")
-        self.assertEqual(agent_demo.normalize_query_text("黑鸡爪"), "幻梦者之掌")
-        self.assertEqual(agent_demo.normalize_query_text("鸡爪"), "神圣之火")
-        self.assertEqual(agent_demo.normalize_query_text("扑杀手"), "恐惧之翼")
-        self.assertEqual(agent_demo.normalize_query_text("扑杀"), "终结")
-        self.assertEqual(agent_demo.normalize_query_text("瓦"), "腐化")
-        self.assertEqual(agent_demo.normalize_query_text("瓦尔宝珠"), "瓦尔宝珠")
-        self.assertEqual(agent_demo.normalize_query_text("MOM"), "心灵升华")
+        self.assertEqual(database.normalize_query_text("削切"), "消减预兆")
+        self.assertEqual(database.normalize_query_text("切"), "消减预兆")
+        self.assertEqual(database.normalize_query_text("黑鸡爪"), "幻梦者之掌")
+        self.assertEqual(database.normalize_query_text("鸡爪"), "神圣之火")
+        self.assertEqual(database.normalize_query_text("扑杀手"), "恐惧之翼")
+        self.assertEqual(database.normalize_query_text("扑杀"), "终结")
+        self.assertEqual(database.normalize_query_text("瓦"), "腐化")
+        self.assertEqual(database.normalize_query_text("瓦尔宝珠"), "瓦尔宝珠")
+        self.assertEqual(database.normalize_query_text("MOM"), "心灵升华")
 
     def test_search_crafting_with_slang(self):
         for slang in ("削切", "切"):

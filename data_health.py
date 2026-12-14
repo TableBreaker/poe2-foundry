@@ -362,7 +362,7 @@ def run_checks(db, root: Path | None = None) -> list[Issue]:
 # CLI
 # ---------------------------------------------------------------------------
 def load_database():
-    from agent_demo import DATA_PATH, UNIQUES_PATH, ModDatabase
+    from database import DATA_PATH, UNIQUES_PATH, ModDatabase
 
     return ModDatabase(DATA_PATH, UNIQUES_PATH)
 

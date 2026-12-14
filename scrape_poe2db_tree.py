@@ -9,7 +9,7 @@
 输出到 output/passive_tree/：
   - raw_tree_cn.json        : 编年史完整原始 JSON（同目录 raw_tree_cn.meta.json 记录版本与来源）
   - poe2_passive_graph.json : 标准无向图结构（nodes + edges + class_starts + 坐标 + 轨道/分组/点数/职业）
-  - poe2_passives.jsonl     : 清洗后的全部有效天赋节点（每行一条，供搜索与 AI 调用）
+  - poe2_passives.jsonl     : 清洗后的全部有效天赋节点（每行一条，供搜索与路径计算）
   - poe2_passive_atlas.json : 节点图标/边框图集索引（Art 路径 → 图集裁切矩形）
   - assets/skills.webp      : 天赋图标图集（本地离线，前端按矩形裁切）
   - assets/frame.webp       : 节点边框图集（普通/核心/基石/珠宝/升华）

@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""
-流放之路2（PoE2）装备词缀 Agent Web UI
-
-零第三方依赖，直接复用 agent_demo.py 的数据库和工具：
-  python3 web_ui.py
-  默认访问：http://127.0.0.1:8765
-"""
+"""PoE2 离线图鉴与天赋规划器。运行 python web_ui.py 启动本地服务。"""
 from __future__ import annotations
 import gzip
 import json
@@ -19,30 +13,10 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from agent_demo import (
-    CUSTOM_LOGIC_PATH,
-    DATA_PATH,
-    DEFAULT_RUNTIME_SETTINGS,
-    ENV_PATH,
-    TOOLS,
-    UNIQUES_PATH,
-    ModDatabase,
-    build_system_prompt,
-    call_chat_api,
-    clip_tool_result,
-    context_budget,
-    dispatch_tool,
-    load_dotenv,
-    load_runtime_settings,
-    prepare_messages,
-    save_runtime_settings,
-    shrink_messages_to_budget,
-)
-from multi_agent import run_multi_agent
-from shortcut import create_desktop_shortcut
-from updater import apply_update, check_for_update, get_local_version
+from database import DATA_PATH, ModDatabase
 
 ROOT = Path(__file__).resolve().parent
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip().lstrip("vV")
 HTML_PATH = ROOT / "web_ui.html"
 UNIQUE_IMG_DIR = ROOT / "output" / "uniques" / "images"
 SKILL_ICON_DIR = ROOT / "output" / "skills" / "icons"
@@ -53,27 +27,7 @@ PASSIVE_ASSET_DIR = ROOT / "output" / "passive_tree" / "assets"
 BASE_IMG_DIR = ROOT / "output" / "bases" / "images"
 CRAFTING_IMG_DIR = ROOT / "output" / "crafting" / "images"
 
-load_dotenv(ENV_PATH)
-DB = ModDatabase(DATA_PATH, UNIQUES_PATH)
-CANCELLED_REQUESTS: set[str] = set()
-PROGRESS_LOCK = threading.Lock()
-REQUEST_PROGRESS: dict[str, list[str]] = {}
-UPDATE_LOCK = threading.Lock()
-UPDATE_STATE: dict = {"running": False, "status": "", "error": "", "done": False, "result": None}
-
-
-def _schedule_self_restart(delay: float = 1.2):
-    """更新完成后延迟热重启服务，保持当前端口不变且不重复弹新浏览器标签。"""
-    def _do_restart():
-        time.sleep(delay)
-        args = [sys.executable, "-u", str(ROOT / "web_ui.py"), "--no-browser"]
-        if os.name == "nt":
-            import subprocess
-            subprocess.Popen(args, cwd=str(ROOT))
-            os._exit(0)
-        else:
-            os.execv(sys.executable, args)
-    threading.Thread(target=_do_restart, daemon=True).start()
+DB = ModDatabase(DATA_PATH)
 
 # 天赋规划器：节点图只在第一次请求时构建一次（5,000+ 节点，逐请求重建太浪费）
 PASSIVE_SKIP_TYPES = {"专精"}  # 专精节点没有独立图标且不可穿行，规划器不画
@@ -185,207 +139,6 @@ def get_passive_payload() -> dict:
         return PASSIVE_PAYLOAD
 
 
-PASSIVE_INDEX_CACHE: list[dict] | None = None
-
-
-def get_passive_index() -> list[dict]:
-    """构建供前端 AI 回复超链接使用的核心/基石/升华天赋索引（按优先级去重）。"""
-    global PASSIVE_INDEX_CACHE
-    if PASSIVE_INDEX_CACHE is not None:
-        return PASSIVE_INDEX_CACHE
-
-    # 优先级：主树基石 > 主树核心 > 升华大点 > 其余升华节点（跳过零散小属性点）
-    candidates = []
-    for n in DB.passive_valid_list:
-        nid = str(n.get("id") or "")
-        name = (n.get("name") or "").strip()
-        if not nid or not name or n.get("is_dnt"):
-            continue
-        ntype = n.get("node_type") or ""
-        is_keystone = bool(n.get("is_keystone")) or ntype == "基石天赋"
-        is_notable = bool(n.get("is_notable")) or ntype == "核心天赋"
-        is_asc = ntype == "升华天赋"
-        if not (is_keystone or is_notable or (is_asc and is_notable)):
-            if not (is_asc and len(n.get("stats") or []) >= 2):
-                continue
-        en_part, cn_part = "", ""
-        if "(" in name and name.endswith(")"):
-            en_part = name.rsplit("(", 1)[0].strip()
-            cn_part = name.rsplit("(", 1)[1][:-1].strip()
-        else:
-            cn_part = name
-        prio = 0 if (is_keystone and not is_asc) else (1 if (is_notable and not is_asc) else (2 if is_notable else 3))
-        candidates.append((prio, {
-            "id": nid,
-            "name": name,
-            "cn": cn_part,
-            "en": en_part,
-            "type": ntype,
-            "asc": n.get("ascendancy") or "",
-        }))
-
-    candidates.sort(key=lambda x: (x[0], -len(x[1]["name"])))
-    seen_name: set[str] = set()
-    out: list[dict] = []
-    for _, item in candidates:
-        key = item["name"].lower()
-        if key in seen_name:
-            continue
-        seen_name.add(key)
-        out.append(item)
-    PASSIVE_INDEX_CACHE = out
-    return out
-
-
-def push_progress(request_id: str, text: str):
-    if not request_id:
-        return
-    with PROGRESS_LOCK:
-        lst = REQUEST_PROGRESS.setdefault(request_id, [])
-        lst.append(text)
-        if len(lst) > 30:
-            del lst[:-30]
-
-
-def run_chat(
-    user_messages: list,
-    base_url: str,
-    api_key: str,
-    model: str,
-    request_id: str = "",
-    concise: bool = True,
-    max_steps: int | None = None,
-) -> dict:
-    # 每次对话动态读取最新 custom_logic.md 与 runtime_settings，修改后立即生效
-    rs = load_runtime_settings()
-    if max_steps is None:
-        max_steps = rs["single_max_steps"]
-    context_window = rs["context_window"]
-    messages, _dropped = prepare_messages(
-        build_system_prompt(concise=concise),
-        user_messages,
-        context_window=context_window,
-        reserve_tokens=rs["max_output_tokens"],
-    )
-    tool_trace = []
-    tool_skills = {}
-    last_passive_path = None
-    turn_budget = context_budget(context_window, rs["max_output_tokens"])
-    for step in range(max_steps):
-        if request_id and request_id in CANCELLED_REQUESTS:
-            CANCELLED_REQUESTS.discard(request_id)
-            return {"reply": "", "tool_trace": tool_trace, "cancelled": True}
-        tc_mode = "required" if (step == 0 and rs["require_tool_first"]) else "auto"
-        # 12 步工具循环自己也能把窗口撑爆（一步一条大结果），超了就丢旧工具结果正文、保配对
-        messages = shrink_messages_to_budget(messages, turn_budget)
-        data = call_chat_api(base_url, api_key, model, messages, TOOLS, tool_choice=tc_mode)
-        if request_id and request_id in CANCELLED_REQUESTS:
-            CANCELLED_REQUESTS.discard(request_id)
-            return {"reply": "", "tool_trace": tool_trace, "cancelled": True}
-        msg = data["choices"][0]["message"]
-        messages.append(msg)
-        tool_calls = msg.get("tool_calls")
-        if not tool_calls:
-            return {
-                "reply": msg.get("content", ""),
-                "tool_trace": tool_trace,
-                "tool_skills": list(tool_skills.values()),
-                "passive_path": last_passive_path,
-            }
-        for tc in tool_calls:
-            if request_id and request_id in CANCELLED_REQUESTS:
-                CANCELLED_REQUESTS.discard(request_id)
-                return {"reply": "", "tool_trace": tool_trace, "cancelled": True}
-            fn_name = tc["function"]["name"]
-            fn_args = json.loads(tc["function"].get("arguments") or "{}")
-            push_progress(request_id, f"[单 Agent] 调用 {fn_name}…")
-            result_str = dispatch_tool(DB, fn_name, fn_args)
-            result_obj = json.loads(result_str)
-            if fn_name == "shortest_passive_path" and not result_obj.get("error"):
-                last_passive_path = result_obj
-            # 精简摘要给前端展示
-            summary = {}
-            if fn_name == "search_mods":
-                summary = {
-                    "matched_raw_rows": result_obj.get("matched_raw_rows", 0),
-                    "grouped_count": result_obj.get("grouped_count", 0),
-                }
-            elif fn_name == "calc_mod_probability":
-                summary = {
-                    "pool_mod_count": result_obj.get("pool_mod_count", 0),
-                    "total_weight": result_obj.get("total_weight", 0),
-                    "combined_probability_pct": result_obj.get("combined_probability_pct"),
-                }
-            elif fn_name in ("search_uniques", "search_keywords"):
-                summary = {
-                    "matched_count": result_obj.get("matched_count", 0),
-                }
-            elif fn_name == "get_skill_detail":
-                if result_obj.get("slug") and result_obj.get("name"):
-                    tool_skills[result_obj["slug"]] = {
-                        "slug": result_obj["slug"],
-                        "name": result_obj["name"],
-                        "category": result_obj.get("category", ""),
-                    }
-                summary = {
-                    "name": result_obj.get("name"),
-                    "level_rows": len((result_obj.get("level_effect") or {}).get("rows") or []),
-                    "supported_by": len(result_obj.get("supported_by_names") or []),
-                }
-            elif fn_name == "rank_skills_by_level":
-                top = result_obj.get("top_items") or []
-                for it in top:
-                    if it.get("slug") and it.get("name"):
-                        tool_skills[it["slug"]] = {
-                            "slug": it["slug"],
-                            "name": it["name"],
-                            "category": it.get("category", ""),
-                        }
-                summary = {
-                    "scanned_gems": result_obj.get("scanned_gems", 0),
-                    "matched_count": result_obj.get("matched_count", 0),
-                    "top1": f"{top[0]['name']} ({top[0]['metric_value']})" if top else "-",
-                }
-            elif fn_name == "search_skills":
-                for it in (result_obj.get("items") or []):
-                    if it.get("slug") and it.get("name"):
-                        tool_skills[it["slug"]] = {
-                            "slug": it["slug"],
-                            "name": it["name"],
-                            "category": it.get("category", ""),
-                        }
-                summary = {"matched_count": result_obj.get("matched_count", 0)}
-            elif fn_name == "search_mechanism":
-                for it in (result_obj.get("skills") or []):
-                    if it.get("slug") and it.get("name"):
-                        tool_skills[it["slug"]] = {
-                            "slug": it["slug"],
-                            "name": it["name"],
-                            "category": it.get("category", ""),
-                        }
-                summary = {
-                    "unique_matched_count": result_obj.get("unique_matched_count", 0),
-                    "mod_matched_count": result_obj.get("mod_matched_count", 0),
-                    "skill_matched_count": result_obj.get("skill_matched_count", 0),
-                }
-            tool_trace.append({"name": fn_name, "args": fn_args, "summary": summary})
-            messages.append({
-                "role": "tool",
-                "tool_call_id": tc["id"],
-                "content": clip_tool_result(result_str, context_window, f"工具 {fn_name} 的结果"),
-            })
-    return {
-        "reply": (
-            f"（已达单 Agent 最大轮次 {max_steps}（single_max_steps）：模型连续 {max_steps} 步都在调工具，"
-            "这是本地轮次上限，不是 API 报错。可在 设置中心 → 检索与返回上限 调大"
-            "「单 Agent 最大轮次」，或把问题拆成更小的范围再问。）"
-        ),
-        "tool_trace": tool_trace,
-        "limit_hit": "single_max_steps",
-        "limit_value": max_steps,
-    }
-
-
 COMPRESS_MIN_BYTES = 1024  # 小于这个体量的响应压了也省不了几个字节，反而多耗 CPU
 
 
@@ -450,12 +203,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send_body(HTML_PATH.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/config":
-            env_key = os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY", "")
             self._send_json({
-                "version": get_local_version(),
-                "default_base_url": os.environ.get("BASE_URL") or os.environ.get("OPENAI_BASE_URL", "https://api.deepseek.com/v1"),
-                "default_model": os.environ.get("MODEL", "deepseek-chat"),
-                "has_env_key": bool(env_key),
+                "version": VERSION,
                 "stats": {
                     "total_records": len(DB.mods),
                     "category_count": len(DB.categories),
@@ -475,22 +224,6 @@ class Handler(BaseHTTPRequestHandler):
                     "vaal_enchant_count": len(DB.vaal_enchants),
                     "crafting_count": len(DB.crafting),
                 },
-                "unique_index": [
-                    {"name": u.get("name", ""), "slug": u.get("slug", ""), "item_class": u.get("item_class", "")}
-                    for u in DB.uniques
-                    if u.get("name") and u.get("slug")
-                ],
-                "skill_index": [
-                    {"name": s.get("name", ""), "slug": s.get("slug", ""), "category": s.get("category", "")}
-                    for s in DB.skills
-                    if s.get("name") and s.get("slug")
-                ],
-                "base_index": [
-                    {"name": b.get("name", ""), "slug": b.get("slug", ""), "category": b.get("category", "")}
-                    for b in DB.bases
-                    if b.get("name") and len(b.get("name", "")) >= 3
-                ],
-                "passive_index": get_passive_index(),
             })
         elif self.path.split("?", 1)[0] == "/api/hover_data":
             # 首屏只需要关键词（~0.5MB）；全量技能悬浮数据（~4MB）对当前 UI 无用，
@@ -524,21 +257,6 @@ class Handler(BaseHTTPRequestHandler):
                 payload["skill"] = item
 
             self._send_json(payload)
-        elif self.path == "/api/settings":
-            self._send_json({
-                "settings": load_runtime_settings(),
-                "defaults": DEFAULT_RUNTIME_SETTINGS,
-            })
-        elif self.path == "/api/update_check":
-            self._send_json(check_for_update())
-        elif self.path == "/api/update_status":
-            with UPDATE_LOCK:
-                self._send_json(dict(UPDATE_STATE))
-        elif self.path.startswith("/api/chat_progress/"):
-            req_id = urllib.parse.unquote(self.path[len("/api/chat_progress/"):]).strip("/")
-            with PROGRESS_LOCK:
-                steps = list(REQUEST_PROGRESS.get(req_id, []))
-            self._send_json({"steps": steps})
         elif self.path == "/api/crafting":
             items = []
             for c in DB.crafting:
@@ -697,22 +415,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
-        elif self.path == "/api/settings":
-            try:
-                if body.get("reset"):
-                    saved = save_runtime_settings(DEFAULT_RUNTIME_SETTINGS)
-                else:
-                    saved = save_runtime_settings(body.get("settings") or body)
-                self._send_json({"ok": True, "settings": saved})
-            except Exception as e:
-                self._send_json({"error": str(e)}, 500)
-
-        elif self.path == "/api/custom_logic":
-            content = CUSTOM_LOGIC_PATH.read_text(encoding="utf-8") if CUSTOM_LOGIC_PATH.exists() else ""
-            self._send_json({
-                "content": content,
-                "path": str(CUSTOM_LOGIC_PATH),
-            })
         else:
             self.send_error(404)
 
@@ -723,77 +425,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"error": f"请求体解析失败: {e}"}, 400)
             return
 
-        if self.path == "/api/chat":
-            api_key = (body.get("api_key") or "").strip() or os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY", "")
-            base_url = (body.get("base_url") or "").strip() or os.environ.get("BASE_URL", "https://api.deepseek.com/v1")
-            model = (body.get("model") or "").strip() or os.environ.get("MODEL", "deepseek-chat")
-            request_id = (body.get("request_id") or "").strip()
-            mode = (body.get("mode") or "auto").strip()
-            fast_model = (body.get("fast_model") or "").strip()
-            concise = body.get("concise", True) is not False
-            user_messages = body.get("messages") or []
-            if not api_key:
-                self._send_json({"error": "请先在左下角「⚙ API 设置」填入 API Key（或在 .env 中配置 API_KEY）"}, 400)
-                return
-            t0 = time.time()
-            if request_id:
-                with PROGRESS_LOCK:
-                    REQUEST_PROGRESS[request_id] = ["已连接模型，开始处理请求…"]
-            try:
-                if mode in ("auto", "multi"):
-                    res = run_multi_agent(
-                        DB,
-                        user_messages,
-                        base_url,
-                        api_key,
-                        model,
-                        mode=mode,
-                        fast_model=fast_model,
-                        concise=concise,
-                        is_cancelled=lambda: bool(request_id and request_id in CANCELLED_REQUESTS),
-                        on_progress=lambda msg: push_progress(request_id, msg),
-                    )
-                    if res.get("cancelled") and request_id:
-                        CANCELLED_REQUESTS.discard(request_id)
-                else:
-                    push_progress(request_id, "[单 Agent] 正在查库…")
-                    res = run_chat(user_messages, base_url, api_key, model, request_id=request_id, concise=concise)
-                res["elapsed_sec"] = round(time.time() - t0, 1)
-                self._send_json(res)
-            except Exception as e:
-                self._send_json({"error": str(e)}, 500)
-            finally:
-                if request_id:
-                    with PROGRESS_LOCK:
-                        REQUEST_PROGRESS.pop(request_id, None)
-
-        elif self.path == "/api/chat_cancel":
-            req_id = (body.get("request_id") or "").strip()
-            if req_id:
-                CANCELLED_REQUESTS.add(req_id)
-            self._send_json({"ok": True})
-
-        elif self.path == "/api/models":
-            api_key = (body.get("api_key") or "").strip() or os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY", "")
-            base_url = (body.get("base_url") or "").strip() or os.environ.get("BASE_URL", "https://api.deepseek.com/v1")
-            if not api_key:
-                self._send_json({"error": "请先填入 API Key 再拉取模型列表"}, 400)
-                return
-            try:
-                import urllib.request
-                req = urllib.request.Request(
-                    base_url.rstrip("/") + "/models",
-                    headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
-                    method="GET",
-                )
-                with urllib.request.urlopen(req, timeout=20) as resp:
-                    raw = json.loads(resp.read().decode("utf-8"))
-                ids = sorted({m["id"] for m in (raw.get("data") or []) if isinstance(m, dict) and m.get("id")})
-                self._send_json({"models": ids})
-            except Exception as e:
-                self._send_json({"error": f"拉取模型列表失败: {e}"}, 500)
-
-        elif self.path == "/api/search":
+        if self.path == "/api/search":
             try:
                 kw_str = (body.get("keywords") or "").strip()
                 keywords = [k for k in kw_str.split() if k] if kw_str else None
@@ -895,44 +527,6 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send_json({"error": str(e)}, 500)
 
-        elif self.path == "/api/create_shortcut":
-            try:
-                res = create_desktop_shortcut()
-                self._send_json(res)
-            except Exception as e:
-                self._send_json({"ok": False, "error": str(e)}, 500)
-
-        elif self.path == "/api/update_apply":
-            with UPDATE_LOCK:
-                if UPDATE_STATE["running"]:
-                    self._send_json({"ok": False, "error": "正在更新中，请稍候…"}, 409)
-                    return
-                UPDATE_STATE.update({"running": True, "status": "准备下载更新包…", "error": "", "done": False, "result": None})
-
-            dl_url = (body.get("download_url") or "").strip() or None
-            preserve = body.get("preserve_user_files", True) is not False
-
-            def _worker():
-                def _on_status(msg: str):
-                    with UPDATE_LOCK:
-                        UPDATE_STATE["status"] = msg
-                try:
-                    res = apply_update(download_url=dl_url, preserve_user_files=preserve, on_status=_on_status)
-                    with UPDATE_LOCK:
-                        UPDATE_STATE.update({
-                            "running": False,
-                            "done": True,
-                            "result": res,
-                            "status": f"已更新至 v{res['new_version']}（更新 {res['updated_files']} 个文件），正在重启服务…",
-                        })
-                    _schedule_self_restart(1.4)
-                except Exception as e:
-                    with UPDATE_LOCK:
-                        UPDATE_STATE.update({"running": False, "done": False, "error": str(e), "status": ""})
-
-            threading.Thread(target=_worker, daemon=True).start()
-            self._send_json({"ok": True, "started": True})
-
         elif self.path == "/api/unique_tags":
             try:
                 slug = (body.get("slug") or "").strip()
@@ -949,27 +543,6 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send_json({"error": str(e)}, 500)
 
-        elif self.path == "/api/settings":
-            try:
-                if body.get("reset"):
-                    saved = save_runtime_settings(DEFAULT_RUNTIME_SETTINGS)
-                else:
-                    saved = save_runtime_settings(body.get("settings") or body)
-                self._send_json({"ok": True, "settings": saved})
-            except Exception as e:
-                self._send_json({"error": str(e)}, 500)
-
-        elif self.path == "/api/custom_logic":
-            try:
-                content = body.get("content")
-                if not isinstance(content, str):
-                    self._send_json({"error": "content 必须是字符串"}, 400)
-                    return
-                CUSTOM_LOGIC_PATH.parent.mkdir(parents=True, exist_ok=True)
-                CUSTOM_LOGIC_PATH.write_text(content, encoding="utf-8")
-                self._send_json({"ok": True, "length": len(content)})
-            except Exception as e:
-                self._send_json({"error": str(e)}, 500)
         else:
             self.send_error(404)
 
@@ -1020,7 +593,6 @@ def create_http_server(
 
 
 def main() -> int:
-    import sys
     import webbrowser
 
     preferred_port = int(os.environ.get("PORT", "8765"))

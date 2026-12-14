@@ -94,11 +94,18 @@ class HttpApiTests(unittest.TestCase):
         self.assertEqual(cfg["stats"]["total_records"], len(db.mods))
         self.assertEqual(cfg["stats"]["unique_count"], len(db.uniques))
         self.assertEqual(cfg["stats"]["skill_count"], len(db.skills))
-        self.assertTrue(cfg["unique_index"], "暗金索引为空，前端无法锚定装备名")
-        self.assertTrue(cfg["skill_index"], "技能索引为空")
-        self.assertTrue(cfg["passive_index"], "天赋节点索引为空，前端无法给天赋点加超链接")
-        for sample in cfg["passive_index"][:10]:
-            self.assertIn(sample["id"], db.passive_nodes)
+        self.assertEqual(cfg["version"], (ROOT / "VERSION").read_text(encoding="utf-8").strip().lstrip("vV"))
+        self.assertTrue({"has_env_key", "default_model", "default_base_url"}.isdisjoint(cfg))
+
+    def test_offline_ui_has_no_model_or_update_endpoints(self):
+        for path in ("/api/settings", "/api/custom_logic", "/api/chat_progress/test",
+                     "/api/update_check", "/api/update_status"):
+            with self.subTest(path=path):
+                self.assertEqual(self.get(path)[0], 404)
+        for path in ("/api/chat", "/api/chat_cancel", "/api/models", "/api/settings",
+                     "/api/custom_logic", "/api/update_apply"):
+            with self.subTest(path=path):
+                self.assertEqual(self.post(path, {})[0], 404)
 
     # ------------------------------------------------------------------
     # hover 数据懒加载（本次改动的核心回归点）
@@ -158,45 +165,6 @@ class HttpApiTests(unittest.TestCase):
     # ------------------------------------------------------------------
     # 图鉴数据接口
     # ------------------------------------------------------------------
-    def test_settings_endpoint(self):
-        status, payload = self.get_json("/api/settings")
-        self.assertEqual(status, 200)
-        self.assertEqual(payload["defaults"], self.web_ui.DEFAULT_RUNTIME_SETTINGS)
-        for key in self.web_ui.DEFAULT_RUNTIME_SETTINGS:
-            self.assertIn(key, payload["settings"])
-
-    def test_settings_roundtrip_for_model_context_settings(self):
-        """设置中心「模型与 API」新增的上下文窗口三项：能存能读，越界被钳制。"""
-        import tempfile
-
-        import agent_demo
-
-        with tempfile.TemporaryDirectory() as tmp:
-            settings_path = Path(tmp) / "runtime_settings.json"
-            with mock.patch.object(agent_demo, "SETTINGS_PATH", settings_path):
-                status, payload = self.post_json("/api/settings", {"settings": {
-                    "context_window": 128000,
-                    "max_output_tokens": 4096,
-                    "request_timeout_sec": 300,
-                    "single_max_steps": 12,
-                }})
-                self.assertEqual(status, 200)
-                self.assertTrue(payload["ok"])
-                self.assertEqual(payload["settings"]["context_window"], 128000)
-                self.assertEqual(payload["settings"]["request_timeout_sec"], 300)
-
-                status, payload = self.get_json("/api/settings")
-                self.assertEqual(status, 200)
-                self.assertEqual(payload["settings"]["context_window"], 128000)
-                self.assertEqual(payload["settings"]["max_output_tokens"], 4096)
-                self.assertEqual(payload["settings"]["single_max_steps"], 12)
-
-                # 越界不是写进去，而是贴到区间边界
-                status, payload = self.post_json("/api/settings", {"settings": {"context_window": 5}})
-                self.assertEqual(payload["settings"]["context_window"], 2000)
-                status, payload = self.post_json("/api/settings", {"settings": {"max_output_tokens": 0}})
-                self.assertEqual(payload["settings"]["max_output_tokens"], 0)
-
     def test_passive_graph_edges_resolve(self):
         status, payload = self.get_json("/api/passive_graph")
         self.assertEqual(status, 200)
@@ -340,20 +308,6 @@ class HttpApiTests(unittest.TestCase):
         self.assertEqual(payload["tags"], ["测试标签"])
         m.assert_called_once()
 
-    def test_settings_post_is_forwarded(self):
-        with mock.patch.object(self.web_ui, "save_runtime_settings", return_value={"limit_mods": 7}) as m:
-            status, payload = self.post_json("/api/settings", {"settings": {"limit_mods": 7}})
-        self.assertEqual(status, 200)
-        self.assertTrue(payload["ok"])
-        self.assertEqual(payload["settings"]["limit_mods"], 7)
-        m.assert_called_once()
-
-    def test_settings_reset_is_forwarded(self):
-        with mock.patch.object(self.web_ui, "save_runtime_settings", return_value={}) as m:
-            status, payload = self.post_json("/api/settings", {"reset": True})
-        self.assertEqual(status, 200)
-        m.assert_called_once_with(self.web_ui.DEFAULT_RUNTIME_SETTINGS)
-
     def test_invalid_json_body_returns_400(self):
         req = urllib.request.Request(
             self.base + "/api/search", data=b"{oops",
@@ -377,10 +331,10 @@ class HttpApiTests(unittest.TestCase):
 
     def test_static_routes_reject_path_traversal(self):
         attacks = [
-            "/unique-images/..%2f..%2fagent_demo.py",
+            "/unique-images/..%2f..%2fdatabase.py",
             "/skill-icons/..%2f..%2fweb_ui.py",
-            "/assets/..%2f..%2fagent_demo.py",
-            "/ascendancy-images/../../agent_demo.py",
+            "/assets/..%2f..%2fdatabase.py",
+            "/ascendancy-images/../../database.py",
             "/emotion-images/../../README.md",
         ]
         for path in attacks:

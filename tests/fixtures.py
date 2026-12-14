@@ -19,7 +19,7 @@ def get_db():
     """进程内唯一的 ModDatabase 实例。"""
     global _DB
     if _DB is None:
-        from agent_demo import DATA_PATH, UNIQUES_PATH, ModDatabase
+        from database import DATA_PATH, UNIQUES_PATH, ModDatabase
 
         _DB = ModDatabase(DATA_PATH, UNIQUES_PATH)
     return _DB

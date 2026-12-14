@@ -23,6 +23,3 @@ dist/
 .idea/
 *.swp
 *.swo
-
-# Local user-tuned runtime overrides (optional: uncomment to keep local only)
-# output/runtime_settings.json

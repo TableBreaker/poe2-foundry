@@ -3,11 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>P2F · PoE2 Foundry — 装备图鉴 & AI Agent</title>
+<title>P2F · PoE2 Foundry — 离线图鉴与天赋规划器</title>
 <link rel="icon" type="image/jpeg" href="/assets/p2f-icon-embossed.jpg" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   /* ==========================================================================
      PoE2 Foundry Workbench — Obsidian Foundry Design System (DESIGN.md)
@@ -74,66 +71,9 @@
   .ic-sm { width: 13px; height: 13px; }
   .mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-  /* Asymmetric 3-Column Foundry Workbench */
-  .shell {
-    display: grid;
-    grid-template-columns: 232px minmax(380px, 1fr) 48%;
-    height: 100dvh; width: 100vw;
-    transition: grid-template-columns 0.28s var(--ease-spring);
-  }
-  .shell.sidebar-collapsed { grid-template-columns: 0px minmax(380px, 1fr) 50%; }
+  .shell { height: 100dvh; width: 100%; }
   .pane { display: flex; flex-direction: column; height: 100dvh; min-width: 0; min-height: 0; }
-  .pane-conv { background: var(--bg-deep); border-right: 1px solid var(--border); overflow: hidden; }
-  .pane-chat { background: var(--bg); border-right: 1px solid var(--border); }
   .pane-atlas { background: var(--bg-deep); }
-
-  /* Far-Left Conversation Rail */
-  .conv-header {
-    height: 52px; padding: 0 14px; background: var(--bg-deep);
-    border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
-  }
-  .brand-mini { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); white-space: nowrap; font-size: 14px; }
-  .brand-badge {
-    width: 28px; height: 28px; border-radius: 7px;
-    border: 1px solid var(--gold-border);
-    object-fit: cover; display: block; flex-shrink: 0;
-  }
-  .conv-new-wrap { padding: 12px 12px 8px; flex-shrink: 0; }
-  .conv-list { flex: 1; overflow-y: auto; padding: 4px 10px 12px; display: flex; flex-direction: column; gap: 3px; }
-  .conv-item {
-    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
-    border-radius: var(--radius); border: 1px solid transparent; cursor: pointer;
-    color: var(--muted); font-size: 13px;
-    transition: background 0.16s var(--ease-snap), border-color 0.16s var(--ease-snap), color 0.16s var(--ease-snap), transform 0.16s var(--ease-snap);
-  }
-  .conv-item:hover { background: var(--panel); color: var(--text); }
-  .conv-item.active {
-    background: var(--gold-dim); border-color: var(--gold-border);
-    color: var(--text); font-weight: 500;
-  }
-  .conv-item.active::before {
-    content: ""; width: 4px; height: 14px; border-radius: 99px; background: var(--gold); flex-shrink: 0;
-  }
-  .conv-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .conv-item-actions { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.14s var(--ease-snap); flex-shrink: 0; }
-  .conv-item:hover .conv-item-actions, .conv-item.active .conv-item-actions { opacity: 1; }
-  .conv-icon-btn {
-    border: none; background: transparent; color: var(--muted); cursor: pointer;
-    width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px;
-    transition: background 0.14s, color 0.14s;
-  }
-  .conv-icon-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.07); }
-  .conv-icon-btn.del:hover { color: var(--danger); background: rgba(201, 93, 99, 0.14); }
-  .conv-footer {
-    padding: 12px; border-top: 1px solid var(--border); background: var(--bg-deep);
-    display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
-  }
-  #model-badge {
-    font-family: var(--font-mono); font-size: 11px; color: var(--dim);
-    text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    letter-spacing: -0.01em;
-  }
 
   /* Top Pane Bars */
   .pane-bar {
@@ -142,7 +82,7 @@
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
   }
 
-  /* Segmented Atlas Navigation (4-visible horizontal scroll carousel) */
+  /* Segmented Atlas Navigation (horizontal scroll on narrow screens) */
   .nav-tabs-shell {
     display: inline-flex; align-items: center; gap: 3px;
     background: var(--bg-deep); padding: 3px;
@@ -158,7 +98,7 @@
   .nav-scroll-btn:hover:not(:disabled) { background: var(--panel-2); color: var(--gold-strong); }
   .nav-scroll-btn:disabled { opacity: 0.25; cursor: default; }
   .nav-tabs {
-    display: flex; gap: 2px; width: 254px; max-width: calc(100vw - 140px);
+    display: flex; gap: 2px; width: 510px; max-width: calc(100vw - 180px);
     overflow-x: auto; scroll-behavior: smooth; scroll-snap-type: x mandatory;
     scrollbar-width: none; -ms-overflow-style: none;
   }
@@ -213,7 +153,7 @@
   /* Atlas Sub-Views */
   .left-view { display: none; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
   .left-view.active { display: flex; animation: fadeSlideUp 0.22s var(--ease-spring); }
-  /* 天赋树「全屏」：直接铺满整个窗口，不再受 48% 右栏宽度限制 */
+  /* 天赋树「全屏」：直接铺满整个窗口，隐藏顶部导航 */
   #view-tree.tree-zoomed { position: fixed; inset: 0; z-index: 950; background: var(--bg-deep); }
   .search-wrap { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
   .filters {
@@ -404,9 +344,6 @@
   .results-table td:nth-child(4), .results-table td:nth-child(6) { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
   .tag-pill { display: inline-block; background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 11px; margin: 1px 3px 1px 0; color: var(--muted); }
 
-  /* Logic Editor */
-  .logic-editor { flex: 1; min-height: 260px; resize: none; font-family: var(--font-mono); font-size: 13px; line-height: 1.68; padding: 14px 16px; background: var(--panel); border-radius: var(--radius-lg); }
-
   /* Passive Tree Planner */
   .tree-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px 16px; gap: 8px; }
   .tree-mt-notice { display: flex; align-items: center; gap: 8px; padding: 7px 11px; background: rgba(194, 155, 97, 0.1); border: 1px solid var(--gold-border); border-radius: var(--radius-lg); font-size: 12px; line-height: 1.45; color: var(--gold-strong); flex-shrink: 0; }
@@ -417,9 +354,6 @@
   .tree-toolbar .btn { padding: 6px 10px; font-size: 12px; }
   .tree-zoom-btn { min-width: 30px; padding: 6px 0 !important; font-family: var(--font-mono); }
   .tree-status-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); min-height: 22px; }
-  .tree-status-bar .tree-ai-chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(194, 155, 97, 0.1); border: 1px solid var(--gold-border); border-radius: 99px; padding: 2px 6px 2px 10px; color: var(--gold-strong); }
-  .tree-status-bar .tree-ai-chip button { border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); border-radius: 99px; padding: 1px 8px; font-size: 11px; cursor: pointer; }
-  .tree-status-bar .tree-ai-chip button:hover { background: rgba(194, 155, 97, 0.22); }
   .tree-canvas-box { position: relative; flex: 1; min-height: 0; background: radial-gradient(circle at 50% 45%, #161A21 0%, #0B0C0E 70%); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
   #tree-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
   #tree-canvas:active { cursor: grabbing; }
@@ -476,161 +410,7 @@
     .tree-side { width: 272px; }
   }
 
-  /* Center Pane: AI Agent Workbench */
-  .chat-scroll { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
-
-  /* Composed Asymmetric Welcome Empty State */
-  .welcome {
-    margin: 28px auto; width: 100%; max-width: 560px; text-align: left;
-    padding: 22px 24px; background: var(--panel); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); animation: fadeSlideUp 0.28s var(--ease-spring);
-  }
-  .welcome-kicker {
-    display: inline-flex; align-items: center; gap: 7px;
-    font-family: var(--font-mono); font-size: 11px; color: var(--gold);
-    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;
-  }
-  .welcome-kicker::before { content: ""; width: 16px; height: 1px; background: var(--gold); }
-  .welcome h2 { color: var(--text); margin: 0 0 8px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
-  .welcome p { color: var(--muted); font-size: 13.5px; line-height: 1.65; margin: 0 0 18px; max-width: 54ch; }
-  .examples { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; }
-  .example-card {
-    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 11px 13px; cursor: pointer; font-size: 12.5px; line-height: 1.5; color: var(--text);
-    transition: border-color 0.18s var(--ease-spring), background 0.18s var(--ease-spring), transform 0.18s var(--ease-spring);
-  }
-  .example-card:hover { border-color: var(--gold-border); background: var(--panel-2); transform: translateY(-1px); }
-
-  /* Messages (No Generic Blue Bubbles, Clean Editorial Typography) */
-  .msg { display: flex; flex-direction: column; gap: 6px; animation: fadeSlideUp 0.2s var(--ease-spring); }
-  .msg.user { align-items: flex-end; }
-  .msg.assistant { align-items: flex-start; }
-  .bubble { padding: 12px 16px; border-radius: var(--radius-lg); line-height: 1.65; max-width: 96%; word-break: break-word; font-size: 13.5px; }
-  .msg.user .bubble {
-    background: var(--panel-2); border: 1px solid var(--gold-border);
-    color: var(--text); max-width: 82%; border-bottom-right-radius: 4px;
-  }
-  .msg.assistant .bubble { background: var(--panel); border: 1px solid var(--border); width: 100%; }
-  .msg.error .bubble { background: rgba(201, 93, 99, 0.1); border: 1px solid rgba(201, 93, 99, 0.45); color: #E8969B; }
-
-  .tools-box { width: 100%; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 11px; font-size: 12px; color: var(--muted); }
-  .tools-box summary { cursor: pointer; color: var(--gold); user-select: none; font-weight: 500; }
-  .tool-item { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 11px; white-space: pre-wrap; color: var(--muted); }
-  .expert-card { margin-top: 7px; padding: 7px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-sm); }
-  .expert-card summary { cursor: pointer; color: var(--gem-teal); font-weight: 600; font-size: 12px; }
-  .expert-report { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text); white-space: pre-wrap; max-height: 220px; overflow-y: auto; line-height: 1.55; }
-  .mode-sel { width: auto !important; padding: 5px 10px !important; font-size: 12px !important; font-weight: 500; background: var(--panel-2) !important; color: var(--text) !important; border-color: var(--border) !important; cursor: pointer; }
-
-  /* Live Timer & Compact Progress Card */
-  .progress-card { width: 100%; background: var(--panel); border: 1px solid var(--gold-border); border-radius: var(--radius-lg); padding: 12px 15px; display: flex; flex-direction: column; gap: 8px; }
-  .progress-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .progress-title { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: var(--gold-strong); }
-  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: poePulse 1.3s infinite ease-in-out; flex-shrink: 0; }
-  @keyframes poePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.72); } }
-  .progress-timer { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--gold-strong); background: var(--bg-deep); border: 1px solid var(--border); padding: 2px 9px; border-radius: 99px; flex-shrink: 0; }
-  .progress-steps { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border-subtle); padding-top: 8px; }
-  .progress-step { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .progress-step.latest { color: var(--text); font-weight: 500; }
-
-  /* Linked Unique & Skill Pills in AI Replies */
-  .linked-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; background: rgba(158, 94, 49, 0.1); border: 1px solid rgba(201, 126, 70, 0.35); border-radius: var(--radius); width: 100%; font-size: 12px; }
-  .linked-bar-label { color: var(--muted); font-size: 11px; font-weight: 500; margin-right: 2px; }
-  .linked-chip { background: var(--bg-deep); border: 1px solid rgba(201, 126, 70, 0.45); color: var(--unique-text); border-radius: 99px; padding: 2px 10px; cursor: pointer; font-size: 12px; font-weight: 500; transition: background 0.14s, color 0.14s, border-color 0.14s; }
-  .linked-chip:hover, .linked-chip.active { background: var(--unique); border-color: var(--unique-text); color: var(--text); }
-  .unique-ref { color: var(--unique-text); font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(201, 126, 70, 0.55); cursor: pointer; padding: 0 2px; border-radius: 3px; }
-  .unique-ref:hover { color: var(--text); background: rgba(158, 94, 49, 0.28); }
-  .linked-bar-skill { background: rgba(90, 179, 172, 0.08); border-color: rgba(90, 179, 172, 0.32); }
-  .linked-chip-skill { background: var(--bg-deep); border-color: rgba(90, 179, 172, 0.42); color: var(--gem-teal); }
-  .linked-chip-skill:hover, .linked-chip-skill.active { background: rgba(90, 179, 172, 0.25); border-color: var(--gem-teal); color: var(--text); }
-  .skill-ref { color: var(--gem-teal); font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(90, 179, 172, 0.55); cursor: pointer; padding: 0 2px; border-radius: 3px; }
-  .skill-ref:hover { color: var(--text); background: rgba(90, 179, 172, 0.22); }
-  .linked-bar-base { background: rgba(194, 155, 97, 0.08); border-color: rgba(194, 155, 97, 0.34); }
-  .linked-chip-base { background: var(--bg-deep); border-color: var(--gold-border); color: var(--gold-strong); }
-  .linked-chip-base:hover, .linked-chip-base.active { background: var(--gold); border-color: var(--gold); color: #111214; }
-  .base-ref { color: var(--gold-strong); font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(194, 155, 97, 0.55); cursor: pointer; padding: 0 2px; border-radius: 3px; }
-  .base-ref:hover { color: #111214; background: var(--gold); }
-  .linked-bar-passive { background: rgba(142, 162, 216, 0.08); border-color: rgba(142, 162, 216, 0.34); }
-  .linked-chip-passive { background: var(--bg-deep); border-color: rgba(142, 162, 216, 0.45); color: #A6B8E8; }
-  .linked-chip-passive:hover, .linked-chip-passive.active { background: rgba(142, 162, 216, 0.28); border-color: #A6B8E8; color: var(--text); }
-  .passive-ref { color: #A6B8E8; font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(142, 162, 216, 0.55); cursor: pointer; padding: 0 2px; border-radius: 3px; }
-  .passive-ref:hover { color: var(--text); background: rgba(142, 162, 216, 0.24); }
-
-  /* Markdown Prose Inside Assistant Replies */
-  .md h1, .md h2, .md h3 { color: var(--gold-strong); margin: 12px 0 6px; font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
-  .md h1 { font-size: 16px; }
-  .md p { margin: 6px 0; max-width: 65ch; }
-  .md ul, .md ol { margin: 6px 0; padding-left: 19px; }
-  .md li { margin: 3px 0; }
-  .md code { background: var(--bg-deep); border: 1px solid var(--border-subtle); padding: 1px 5px; border-radius: 4px; font-family: var(--font-mono); font-size: 12px; color: var(--gold-strong); }
-  .md table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
-  .md th, .md td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
-  .md th { background: var(--panel-2); color: var(--gold-strong); font-weight: 600; }
-  .md img { max-height: 60px; max-width: 96px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-deep); padding: 3px; margin: 5px 0; display: block; object-fit: contain; }
-
-  /* Chat Composer */
-  .composer { border-top: 1px solid var(--border); padding: 12px 16px; background: var(--panel); display: flex; gap: 9px; align-items: flex-end; }
-  .composer textarea { resize: none; min-height: 42px; max-height: 132px; padding: 9px 12px; line-height: 1.5; }
-  .composer .btn-primary { height: 42px; padding: 0 18px; }
-
-  /* Harness-style Settings Center Modal */
-  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(11, 12, 14, 0.72); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; }
-  .modal-bg.open { display: flex; }
-  .modal {
-    width: 700px; max-width: 94vw; max-height: 86dvh;
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); box-shadow: var(--shadow-elev);
-    display: flex; flex-direction: column; overflow: hidden;
-    animation: modalIn 0.22s var(--ease-spring);
-  }
-  .modal-hdr { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--bg-deep); }
-  .modal-hdr h3 { margin: 0; color: var(--text); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
-  .settings-body { display: grid; grid-template-columns: 164px 1fr; flex: 1; min-height: 400px; overflow: hidden; }
-  .settings-nav { background: var(--bg-deep); border-right: 1px solid var(--border); padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
-  .settings-nav-btn {
-    border: 1px solid transparent; background: transparent; color: var(--muted);
-    text-align: left; padding: 8px 11px; border-radius: var(--radius); cursor: pointer;
-    font-family: var(--font-sans); font-size: 13px; font-weight: 500;
-    transition: background 0.14s, color 0.14s, border-color 0.14s;
-  }
-  .settings-nav-btn:hover { background: var(--panel); color: var(--text); }
-  .settings-nav-btn.active { background: var(--gold-dim); border-color: var(--gold-border); color: var(--gold-strong); font-weight: 600; }
-  .settings-pane { display: none; padding: 18px 20px; overflow-y: auto; }
-  .settings-pane.active { display: block; animation: fadeSlideUp 0.18s var(--ease-spring); }
-  .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
-  /* 同一行里标签长短不一时，让输入框底部对齐，不然两列输入框会一高一低 */
-  .set-grid > div { display: flex; flex-direction: column; }
-  .set-grid > div > input { margin-top: auto; }
-  .set-note { margin-top: 7px; font-size: 11px; line-height: 1.65; color: var(--muted); }
-  .set-note b { color: var(--text); font-weight: 600; }
-  .set-note code { font-family: var(--font-mono); color: var(--gold-strong); }
-  .set-note a { color: var(--gold-strong); text-decoration: none; border-bottom: 1px dashed currentColor; }
-  .set-note a:hover { color: var(--gold); }
-  .set-group-title { font-size: 12px; color: var(--gold-strong); font-weight: 600; margin: 16px 0 9px; padding-bottom: 6px; border-bottom: 1px solid var(--border); letter-spacing: 0.01em; }
-  .set-group-title:first-child { margin-top: 0; }
-  .modal-ftr { display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; border-top: 1px solid var(--border); background: var(--bg-deep); gap: 10px; }
-  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
-  .badge-ok { color: var(--ok); font-weight: 500; }
-  .provider-chip { padding: 5px 11px; font-size: 12px; }
-  .provider-chip.chip-active { border-color: var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); font-weight: 600; }
-  .provider-chip .chip-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-left: 5px; vertical-align: middle; }
-  .provider-chip.has-key .chip-dot { display: inline-block; }
-  .chip-wrap { display: inline-flex; align-items: center; border: 1px solid transparent; border-radius: var(--radius); padding-right: 2px; }
-  .chip-wrap:hover { border-color: var(--border-subtle); }
-  .chip-wrap .chip-mini { padding: 4px 5px; width: 22px; height: 22px; opacity: 0.55; }
-  .chip-wrap .chip-mini:hover { opacity: 1; }
-  .chip-mini .ic { width: 11px; height: 11px; }
-  .provider-editor { display: none; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; background: var(--bg-deep); }
-
-  /* Responsive Collapse (< 960px single column, 44px touch targets) */
-  .mobile-switch { display: none; }
   @media (max-width: 960px) {
-    .shell, .shell.sidebar-collapsed { grid-template-columns: 1fr; }
-    .pane { display: none; }
-    .pane.mobile-active { display: flex; }
-    .mobile-switch { display: inline-flex; }
-    .examples { grid-template-columns: 1fr; }
-    .settings-body { grid-template-columns: 1fr; }
-    .settings-nav { flex-direction: row; border-right: none; border-bottom: 1px solid var(--border); overflow-x: auto; }
     .btn { min-height: 38px; }
   }
 </style>
@@ -638,84 +418,8 @@
 <body>
 
 <div class="shell" id="app-shell">
-  <!-- ================= FAR-LEFT PANE: 对话历史与重命名 ================= -->
-  <aside class="pane pane-conv" id="pane-conv">
-    <header class="conv-header">
-      <div class="brand-mini">
-        <img class="brand-badge" src="/assets/p2f-icon-embossed.jpg" alt="P2F" />
-        <span>PoE2 Foundry</span>
-      </div>
-      <button class="btn btn-icon" onclick="toggleConvSidebar()" title="收起对话栏">
-        <svg class="ic" viewBox="0 0 24 24"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
-      </button>
-    </header>
-    <div class="conv-new-wrap">
-      <button class="btn btn-gold-outline" style="width:100%;padding:8px 12px;font-weight:600" onclick="createNewConversation()">
-        <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        新建对话
-      </button>
-    </div>
-    <div class="conv-list" id="conv-list"></div>
-    <div class="conv-footer">
-      <button class="btn btn-gold-outline" id="update-pill-btn" style="display:none;width:100%;font-size:12px" onclick="openSettings(true);switchSettingsPane('stats')">
-        发现新版本 · 一键更新
-      </button>
-      <button class="btn" style="width:100%" onclick="openSettings(true)">
-        <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        设置中心
-      </button>
-      <div id="model-badge"></div>
-    </div>
-  </aside>
-
-  <!-- ================= CENTER PANE: AI AGENT 对话 ================= -->
-  <section class="pane pane-chat mobile-active" id="pane-chat">
-    <header class="pane-bar">
-      <div style="display:flex;align-items:center;gap:10px;min-width:0">
-        <button class="btn btn-icon" onclick="toggleConvSidebar()" title="展开/收起左侧对话栏">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
-        </button>
-        <span id="active-conv-title" style="font-weight:600;color:var(--text);letter-spacing:-0.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer" title="点击重命名当前对话" onclick="renameConversation(activeConvId)">新对话</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-        <select id="agent-mode" class="mode-sel" title="切换协作模式" onchange="localStorage.setItem('poe2_agent_mode', this.value)">
-          <option value="single">经典单 Agent</option>
-          <option value="multi">多专家深度构筑</option>
-        </select>
-        <button class="btn btn-gold-outline" id="concise-btn" onclick="toggleConcise()" title="切换简洁/详细回答风格">简洁</button>
-        <button class="btn" onclick="clearCurrentChat()" title="清空当前对话内容">清空</button>
-        <button class="btn btn-gold-outline mobile-switch" onclick="switchMobilePane('atlas')">图鉴</button>
-      </div>
-    </header>
-
-    <div class="chat-scroll" id="chat-scroll">
-      <div class="welcome" id="welcome">
-        <div class="welcome-kicker">PoE2 Foundry Workbench</div>
-        <h2>装备图鉴与构筑推演工作台</h2>
-        <p>左侧管理多组构筑对话，中间向 AI 发起精确查库与机制推演；回复中提及的暗金、技能宝石与天赋路线将自动联动右侧图鉴与交互式天赋规划器。</p>
-        <div class="examples">
-          <div class="example-card" onclick="askExample(this.innerText)">哪些装备能通过堆叠生命值获得输出？</div>
-          <div class="example-card" onclick="askExample(this.innerText)">什么技能40级时候的伤害倍率最高？</div>
-          <div class="example-card" onclick="askExample(this.innerText)">从魔巫起点同时点出异能魔力和心灵升华需要多少天赋点？</div>
-          <div class="example-card" onclick="askExample(this.innerText)">有什么办法尽可能的获得多的狂怒球并且不消耗狂怒球</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="composer">
-      <textarea id="chat-input" rows="1" placeholder="输入构筑问题，Enter 发送，Shift+Enter 换行…"></textarea>
-      <button class="btn btn-primary" id="send-btn" onclick="sendChat()">发送</button>
-      <button class="btn btn-danger" id="stop-btn" style="display:none;height:42px;padding:0 16px" onclick="stopChat()">
-        <svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/></svg>
-        停止
-      </button>
-    </div>
-  </section>
-
-  <!-- ================= FAR-RIGHT PANE: PoE2 图鉴 & 天赋树 ================= -->
   <section class="pane pane-atlas" id="pane-atlas">
     <header class="pane-bar">
-      <button class="btn btn-gold-outline mobile-switch" onclick="switchMobilePane('chat')">← 对话</button>
       <div class="nav-tabs-shell">
         <button class="nav-scroll-btn" id="nav-prev" onclick="scrollNavTabs(-1)" title="向左滑动分类">
           <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
@@ -729,7 +433,6 @@
           <button class="nav-tab" id="tab-tree" onclick="switchLeftTab('tree')">天赋树</button>
           <button class="nav-tab" id="tab-asc" onclick="switchLeftTab('asc')">升华</button>
           <button class="nav-tab" id="tab-anoint" onclick="switchLeftTab('anoint')">涂油</button>
-          <button class="nav-tab" id="tab-logic" onclick="switchLeftTab('logic')">逻辑</button>
         </div>
         <button class="nav-scroll-btn" id="nav-next" onclick="scrollNavTabs(1)" title="向右滑动分类">
           <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -820,7 +523,7 @@
           </div>
           <button class="btn btn-primary" style="height:33px" onclick="runModSearch()">查询</button>
         </div>
-        <div style="font-size:12px;color:var(--muted)" id="s-meta">输入关键词筛选 18,137 条词缀。</div>
+        <div style="font-size:12px;color:var(--muted)" id="s-meta">输入关键词筛选词缀。</div>
         <div class="results-wrap">
           <table class="results-table">
             <thead>
@@ -875,7 +578,7 @@
           <button class="btn btn-primary" style="height:33px" onclick="runBaseSearch()">查询</button>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);gap:8px;flex-wrap:wrap">
-          <span id="b-meta">共 1,764 件装备底材（33 个分类）。</span>
+          <span id="b-meta">加载装备底材…</span>
           <div style="display:flex;align-items:center;gap:10px">
             <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer">
               <input id="b-imp" type="checkbox" style="width:auto" onchange="runBaseSearch()" /> 仅看带固有词缀 / 自带技能
@@ -1099,374 +802,16 @@
       </div>
     </div>
 
-    <!-- 7. 底层知识逻辑 -->
-    <div class="left-view" id="view-logic">
-      <div class="search-wrap">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="font-size:12px;color:var(--muted)">注入 AI System Prompt，保存后下一轮对话生效（<code>output/custom_logic.md</code>）</span>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span id="logic-status" style="font-size:12px;color:var(--muted)"></span>
-            <button class="btn btn-primary" onclick="saveCustomLogic()">保存 (⌘S)</button>
-          </div>
-        </div>
-        <textarea id="logic-editor" class="logic-editor"></textarea>
-      </div>
-    </div>
   </section>
-</div>
-
-<!-- Harness 风格设置中心弹窗 -->
-<div class="modal-bg" id="settings-modal" onclick="if(event.target===this)openSettings(false)">
-  <div class="modal">
-    <div class="modal-hdr">
-      <h3>
-        <svg class="ic" style="color:var(--gold)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        设置中心
-      </h3>
-      <button class="btn btn-icon" onclick="openSettings(false)" title="关闭">
-        <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-
-    <div class="settings-body">
-      <nav class="settings-nav">
-        <button class="settings-nav-btn active" id="snav-api" onclick="switchSettingsPane('api')">模型与 API</button>
-        <button class="settings-nav-btn" id="snav-limits" onclick="switchSettingsPane('limits')">检索与返回上限</button>
-        <button class="settings-nav-btn" id="snav-stats" onclick="switchSettingsPane('stats')">数据与在线更新</button>
-      </nav>
-
-      <!-- Pane 1: 模型与 API -->
-      <div class="settings-pane active" id="spane-api">
-        <div class="set-group-title">服务商（每个服务商各自独立保存 API Key，切换不会串用）</div>
-        <div class="presets" id="provider-chips"></div>
-
-        <div class="provider-editor" id="provider-editor">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
-            <strong id="pe-title" style="font-size:12.5px;color:var(--gold-strong);font-weight:600">添加自定义服务商</strong>
-            <button class="btn btn-icon" onclick="closeProviderEditor()" title="取消" style="width:26px;height:26px;padding:4px">
-              <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-          <div class="set-grid">
-            <div>
-              <label>名称（显示在服务商按钮上）</label>
-              <input id="pe-label" type="text" placeholder="例如 我的中转站 / Ollama 本地" />
-            </div>
-            <div>
-              <label>Base URL</label>
-              <input id="pe-url" type="text" placeholder="https://api.example.com/v1" />
-            </div>
-            <div>
-              <label>默认模型（选填，留空取列表首个）</label>
-              <input id="pe-model" type="text" placeholder="例如 gpt-4o-mini / qwen-plus" />
-            </div>
-            <div>
-              <label>API Key（选填，只绑定这个服务商）</label>
-              <input id="pe-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="sk-..." style="font-family:var(--font-mono)" />
-            </div>
-          </div>
-          <label style="margin-top:10px">模型列表（选填，逗号分隔；留空则切换时自动探测或沿用当前列表）</label>
-          <input id="pe-models" type="text" placeholder="gpt-4o-mini, gpt-4o, o3-mini" />
-          <div style="display:flex;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap">
-            <button class="btn btn-primary" onclick="saveProviderEditor()">保存并使用</button>
-            <button class="btn" id="pe-test-btn" onclick="testProviderEditor()">测试连接 / 拉模型</button>
-            <button class="btn" onclick="closeProviderEditor()">取消</button>
-            <span id="pe-status" style="font-size:11px;color:var(--muted)"></span>
-          </div>
-        </div>
-
-        <label>Base URL</label>
-        <input id="cfg-base-url" type="text" placeholder="https://api.deepseek.com/v1" style="margin-bottom:8px" />
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-          <label style="margin:0">主模型 Model（下拉选择或下方自定义）</label>
-          <button class="btn" style="padding:2px 8px;font-size:11px" id="fetch-models-btn" onclick="fetchRemoteModels()">↻ 拉取接口可用模型</button>
-        </div>
-        <select id="cfg-model-select" style="margin-bottom:6px" onchange="onModelSelectChange()"></select>
-        <input id="cfg-model" type="text" placeholder="deepseek-v4-pro（也可手动输入任意模型名）" style="margin-bottom:8px" />
-        <div id="models-status" style="font-size:11px;color:var(--muted);margin:-4px 0 8px"></div>
-        <label>快速模型 Fast Model（选填，多专家查库提速用，留空则全部用主模型）</label>
-        <input id="cfg-fast-model" type="text" placeholder="留空复用主模型（如 deepseek-flash / gpt-4o-mini / qwen-turbo）" style="margin-bottom:8px" />
-        <label id="cfg-key-label">API Key（仅保存在本地浏览器）</label>
-        <div style="display:flex;gap:6px;align-items:center">
-          <input id="cfg-api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="sk-..." style="flex:1;font-family:var(--font-mono)" />
-          <button class="btn btn-icon" style="flex-shrink:0" onclick="toggleKeyVis()" title="显示/隐藏 API Key">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
-        </div>
-        <div id="key-hint" style="font-size:11px;color:var(--muted);margin-top:6px"></div>
-        <div id="env-hint" style="font-size:11px;color:var(--muted);margin-top:6px"></div>
-
-        <div class="set-group-title">模型上下文与输出（本地预算，改完点底部「保存参数并关闭」立即生效）</div>
-        <div class="set-grid">
-          <div>
-            <label>上下文窗口 context_window（tokens）</label>
-            <input id="rs-context_window" type="number" min="2000" max="2000000" step="1000" placeholder="64000" />
-          </div>
-          <div>
-            <label>单次最大输出 max_output_tokens（0 = 交给服务商）</label>
-            <input id="rs-max_output_tokens" type="number" min="0" max="200000" step="256" placeholder="0" />
-          </div>
-          <div>
-            <label>请求超时 request_timeout_sec（秒）</label>
-            <input id="rs-request_timeout_sec" type="number" min="10" max="1800" step="10" placeholder="120" />
-          </div>
-        </div>
-        <div class="set-note">
-          上下文窗口 = <b>这个模型真实能吃下的 token 数</b>（deepseek 128K、常见中转 64K～128K、qwen-plus 1M、o3-mini 200K）。
-          它不改变模型能力，只决定<b>每轮带多少历史、单条工具结果最多留多长</b>：填小更快更省但长对话会被裁掉最早几轮（模型会收到「前文已省略」说明），填超服务商上限会直接 400。
-          <br>
-          顺带说明：<b>「（工具调用轮次超过上限…）」是本地轮次上限，不是 API 报错</b>，改法在
-          <a href="javascript:void(0)" onclick="switchSettingsPane('limits')">检索与返回上限</a> → 单 Agent 最大轮次。
-        </div>
-      </div>
-
-      <!-- Pane 2: 检索与返回上限 / Agent 控制 -->
-      <div class="settings-pane" id="spane-limits">
-        <div class="set-group-title">Agent 运行参数（保存到本地 output/runtime_settings.json）</div>
-        <div class="set-grid">
-          <div>
-            <label>采样温度 Temperature（0 最稳定）</label>
-            <input id="rs-temperature" type="number" step="0.1" min="0" max="2" />
-          </div>
-          <div style="display:flex;align-items:flex-end;padding-bottom:6px">
-            <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);font-size:12.5px">
-              <input id="rs-require_tool_first" type="checkbox" style="width:auto" /> 首步强制查库（防幻觉）
-            </label>
-          </div>
-          <div>
-            <label>单 Agent 最大轮次 (single_max_steps)</label>
-            <input id="rs-single_max_steps" type="number" min="1" max="60" />
-          </div>
-          <div>
-            <label>多专家单人最大轮次 (expert_max_steps)</label>
-            <input id="rs-expert_max_steps" type="number" min="1" max="40" />
-          </div>
-        </div>
-        <div class="set-note">
-          「工具调用轮次超过上限」就是这两项里较小的那个数到了：模型连续调了这么多步工具还没给结论。
-          调大能救回复杂查询（比如先查暗金再逐个查词缀、或一次问多个部位），代价是更慢更贵；
-          真正吃满窗口时，罪魁祸首往往是一次检索返回的几万字符，那要去
-          <a href="javascript:void(0)" onclick="switchSettingsPane('api')">模型与 API</a> 调上下文窗口，或把返回条数调小。
-        </div>
-
-        <div class="set-group-title">各数据库工具返回条数上限（调大防漏检，调小省 token）</div>
-        <div class="set-grid">
-          <div>
-            <label>暗金检索上限 (search_uniques)</label>
-            <input id="rs-limit_uniques" type="number" min="5" max="200" />
-          </div>
-          <div>
-            <label>词缀检索上限 (search_mods)</label>
-            <input id="rs-limit_mods" type="number" min="10" max="250" />
-          </div>
-          <div>
-            <label>底材检索上限 (search_bases)</label>
-            <input id="rs-limit_bases" type="number" min="5" max="200" />
-          </div>
-          <div>
-            <label>技能检索上限 (search_skills)</label>
-            <input id="rs-limit_skills" type="number" min="5" max="200" />
-          </div>
-          <div>
-            <label>技能等级排行前 N 名 (rank_skills)</label>
-            <input id="rs-limit_rank_top_n" type="number" min="5" max="100" />
-          </div>
-          <div>
-            <label>天赋树搜索上限 (search_passives)</label>
-            <input id="rs-limit_passives" type="number" min="5" max="200" />
-          </div>
-          <div>
-            <label>涂油配方上限 (search_anoints)</label>
-            <input id="rs-limit_anoints" type="number" min="5" max="200" />
-          </div>
-          <div>
-            <label>机制词典上限 (search_keywords)</label>
-            <input id="rs-limit_keywords" type="number" min="3" max="100" />
-          </div>
-        </div>
-
-        <div class="set-group-title">确定性机制检索上限 (search_mechanism)</div>
-        <div class="set-grid">
-          <div>
-            <label>机制检索 · 暗金上限</label>
-            <input id="rs-limit_mech_uniques" type="number" min="5" max="200" />
-          </div>
-          <div>
-            <label>机制检索 · 词缀上限</label>
-            <input id="rs-limit_mech_mods" type="number" min="5" max="200" />
-          </div>
-          <div>
-            <label>机制检索 · 技能上限</label>
-            <input id="rs-limit_mech_skills" type="number" min="5" max="200" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Pane 3: 本地数据与在线更新 -->
-      <div class="settings-pane" id="spane-stats">
-        <div class="set-group-title">版本与一键在线更新（GitHub Releases）</div>
-        <div style="padding:12px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;gap:10px">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <div style="font-size:13px">
-              当前版本：<strong class="mono-num" id="upd-cur-ver" style="color:var(--gold-strong)">v0.1.1</strong>
-              <span id="upd-latest-badge" style="margin-left:8px;font-size:12px;color:var(--muted)">尚未检查</span>
-            </div>
-            <div style="display:flex;gap:6px">
-              <button class="btn" id="upd-check-btn" onclick="checkAppUpdate(false)">检查更新</button>
-              <button class="btn btn-primary" id="upd-apply-btn" style="display:none" onclick="applyAppUpdate()">一键更新并重启</button>
-            </div>
-          </div>
-          <label style="display:flex;align-items:flex-start;gap:7px;margin:0;cursor:pointer;color:var(--muted);font-size:12px;line-height:1.5">
-            <input id="upd-preserve" type="checkbox" checked style="width:auto;margin-top:2px;flex-shrink:0" />
-            <span>更新时保护我的个人文件（<code>.env</code> / 运行参数 / 暗金标签 / <code>custom_logic.md</code>）</span>
-          </label>
-          <div id="upd-status" style="font-size:12px;color:var(--muted);line-height:1.55"></div>
-          <div id="upd-notes" style="display:none;max-height:110px;overflow-y:auto;padding:8px 10px;background:var(--panel);border:1px solid var(--border-subtle);border-radius:6px;font-size:11.5px;color:var(--muted);white-space:pre-wrap;line-height:1.5"></div>
-        </div>
-
-        <div class="set-group-title">桌面快捷启动</div>
-        <div style="padding:12px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;gap:8px;margin-bottom:4px">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <div style="font-size:12.5px;color:var(--muted);line-height:1.5">
-              自动识别 macOS / Windows / Linux，在桌面生成带 P2F 图标的启动快捷方式，双击即可打开工作台。
-            </div>
-            <button class="btn" id="shortcut-create-btn" onclick="createDesktopShortcut()">在桌面创建启动图标</button>
-          </div>
-          <div id="shortcut-status" style="font-size:12px;color:var(--muted);line-height:1.5"></div>
-        </div>
-
-        <div class="set-group-title">已加载本地数据库</div>
-        <div id="stat-card" style="padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--muted);line-height:1.9"></div>
-        <div style="margin-top:12px;font-size:12px;color:var(--muted);line-height:1.7">
-          所有检索参数保存在 <code>output/runtime_settings.json</code>，修改后点击底部「保存参数」立即对下一轮对话生效，无需重启服务。
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-ftr">
-      <div style="display:flex;align-items:center;gap:8px">
-        <button class="btn" onclick="resetRuntimeSettings()">恢复默认参数</button>
-        <span id="rs-status" style="font-size:12px;color:var(--muted)"></span>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button class="btn btn-primary" onclick="saveRuntimeSettingsUI()">保存参数并关闭</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- 发现新版本主动通告弹窗 -->
-<div class="modal-bg" id="update-announce-modal" onclick="if(event.target===this) dismissUpdateAnnounce()">
-  <div class="modal" style="max-width:520px">
-    <div class="modal-hdr">
-      <div style="display:flex;align-items:center;gap:10px">
-        <strong style="font-size:15px">发现新版本</strong>
-        <span id="upd-ann-ver" class="mono-num" style="font-size:12px;padding:2px 8px;border-radius:999px;background:var(--gold-tint);color:var(--gold-strong);border:1px solid var(--border)"></span>
-      </div>
-      <button class="btn btn-icon" onclick="dismissUpdateAnnounce()" title="稍后更新">
-        <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-    <div class="modal-body" style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
-      <div id="upd-ann-meta" style="font-size:13px;color:var(--ink);line-height:1.5"></div>
-      <div style="font-size:12px;color:var(--muted);font-weight:500">更新日志</div>
-      <div id="upd-ann-notes" style="max-height:240px;overflow-y:auto;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:12.5px;color:var(--ink);white-space:pre-wrap;line-height:1.6"></div>
-      <div style="font-size:11.5px;color:var(--muted)">更新期间会自动保留您的 API Key、运行参数、暗金标签与自定义逻辑文件。</div>
-    </div>
-    <div class="modal-ftr">
-      <button class="btn" onclick="dismissUpdateAnnounce()">稍后更新</button>
-      <button class="btn btn-primary" id="upd-ann-now-btn" onclick="confirmUpdateNow()">立即更新</button>
-    </div>
-  </div>
 </div>
 
 <datalist id="custom-tag-list"></datalist>
 <div id="hover-tooltip"></div>
 
 <script>
-const BUILTIN_PRESETS = {
-  deepseek: {
-    label: "DeepSeek",
-    url: "https://api.deepseek.com/v1",
-    model: "deepseek-v4-pro",
-    models: ["deepseek-v4-pro", "deepseek-flash", "deepseek-chat", "deepseek-reasoner"],
-  },
-  qwen: {
-    label: "通义千问",
-    url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-    model: "qwen-plus",
-    models: ["qwen-plus", "qwen-max", "qwen-turbo", "qwen3-235b-a22b", "qwq-32b"],
-  },
-  silicon: {
-    label: "硅基流动",
-    url: "https://api.siliconflow.cn/v1",
-    model: "deepseek-ai/DeepSeek-V3",
-    models: [
-      "deepseek-ai/DeepSeek-V3",
-      "deepseek-ai/DeepSeek-R1",
-      "Qwen/Qwen2.5-72B-Instruct",
-      "Qwen/Qwen2.5-32B-Instruct",
-    ],
-  },
-  openai: {
-    label: "OpenAI",
-    url: "https://api.openai.com/v1",
-    model: "gpt-4o-mini",
-    models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1", "o3-mini"],
-  },
-};
-
-/* ---- 服务商与 API Key 存储模型 ----
- * 每个服务商（内置或自定义）各占一个 Key 槽位：localStorage["poe2_provider_keys"] = {providerId: apiKey}
- * 自定义服务商定义存在 localStorage["poe2_custom_providers"]，当前选中项存在 localStorage["poe2_active_provider"]。
- * 只填了 Base URL、不属于任何服务商的手动配置，用 MANUAL_PROVIDER_ID 这个独立槽位。
- */
-const MANUAL_PROVIDER_ID = "__manual__";
-const LS_PROVIDER_KEYS = "poe2_provider_keys";
-const LS_CUSTOM_PROVIDERS = "poe2_custom_providers";
-const LS_ACTIVE_PROVIDER = "poe2_active_provider";
-
-let CUSTOM_PROVIDERS = [];
-let ACTIVE_PROVIDER = MANUAL_PROVIDER_ID;
-let PE_EDITING_ID = "";     // 自定义服务商编辑器正在编辑的 id，空=新增
-let CURRENT_MODEL_LIST = [...BUILTIN_PRESETS.deepseek.models];
-
-const CONV_STORAGE_KEY = "poe2_conversations_v1";
-let conversations = [];    // [{id, title, messages: [{role, content, toolTrace, toolSkills, routeInfo, expertTrace, passivePath}]}]
-let activeConvId = "";
-let chatHistory = [];
-let isBusy = false;
-let currentAbortController = null;
-let currentRequestId = "";
-
-const WELCOME_HTML = document.getElementById("welcome").outerHTML;
-let UNIQUE_INDEX = [];     // [{name, slug, item_class}] sorted by name length desc
-let UNIQUE_NAME_TO_SLUG = {};
-let SKILL_INDEX = [];      // [{name, slug, category}] sorted by name length desc
-let BASE_INDEX = [];       // [{name, slug, category}] sorted by name length desc
-let PASSIVE_INDEX = [];    // [{id, name, cn, en, type, asc}] keystones / notables / ascendancies
-const PASSIVE_STOPWORDS = new Set([
-  "力量", "敏捷", "智慧", "属性", "护甲", "闪避", "生命", "魔力", "精魂", "护盾",
-  "暴击", "攻击", "法术", "伤害", "抗性", "速度", "图腾", "战吼", "药剂", "穿刺",
-  "余震", "流血", "中毒", "点燃", "冰冻", "感电", "诅咒", "印记", "陷阱", "地雷",
-  "投射物", "近战", "召唤", "火焰", "冰霜", "闪电", "混沌", "物理", "元素", "格挡",
-  "重踏", "雪崩", "腐朽", "掠夺", "剑圣", "破灭", "巨剑", "战舞", "觅食者",
-]);
-const SKILL_STOPWORDS = new Set([
-  "闪电", "冻结", "感电", "击退", "献祭", "奉献", "完美", "招架", "触电",
-  "瘫痪", "脆弱", "腐蚀", "衰弱", "分叉", "穿刺", "齐射", "过载", "忠诚",
-  "冰川", "动量", "扩展", "康复", "机动", "残破", "绝望", "无常", "运势",
-]);
 let HOVER_KEYWORDS = {};   // alias -> {name, description}（仅关键词，技能详情走 openSkillDetail 按需拉取）
 let CURRENT_DETAIL_ITEM = null;
 
-const elUrl = document.getElementById("cfg-base-url");
-const elModel = document.getElementById("cfg-model");
-const elFastModel = document.getElementById("cfg-fast-model");
-const elKey = document.getElementById("cfg-api-key");
-let CONCISE_MODE = localStorage.getItem("poe2_concise") !== "false";
-const elInput = document.getElementById("chat-input");
-const elScroll = document.getElementById("chat-scroll");
 const elTooltip = document.getElementById("hover-tooltip");
 
 function escHtml(s) {
@@ -1476,482 +821,6 @@ function escAttr(s) {
   return escHtml(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-function renderModelSelect(models, currentVal) {
-  const sel = document.getElementById("cfg-model-select");
-  if (!sel) return;
-  const list = [...new Set([...(models || []), ...(currentVal ? [currentVal] : [])])].filter(Boolean);
-  CURRENT_MODEL_LIST = list;
-  sel.innerHTML = list.map(m => `<option value="${escAttr(m)}">${escHtml(m)}</option>`).join("") +
-    `<option value="__custom__">自定义输入…</option>`;
-  sel.value = list.includes(currentVal) ? currentVal : "__custom__";
-}
-
-function onModelSelectChange() {
-  const sel = document.getElementById("cfg-model-select");
-  if (sel.value === "__custom__") {
-    elModel.focus();
-    elModel.select();
-    return;
-  }
-  elModel.value = sel.value;
-  saveCfg();
-}
-
-/* ==================== 服务商 / API Key 归属 ==================== */
-function normalizeUrl(u) {
-  return String(u || "").trim().replace(/\/+$/, "").toLowerCase();
-}
-
-function loadCustomProviders() {
-  try {
-    const raw = localStorage.getItem(LS_CUSTOM_PROVIDERS);
-    const arr = raw ? JSON.parse(raw) : [];
-    CUSTOM_PROVIDERS = Array.isArray(arr)
-      ? arr
-          .filter(p => p && typeof p.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(p.id))
-          .map(p => ({
-            id: p.id,
-            label: String(p.label || p.id),
-            url: String(p.url || ""),
-            model: String(p.model || ""),
-            models: Array.isArray(p.models) ? p.models.map(String).filter(Boolean) : [],
-          }))
-      : [];
-  } catch (_) {
-    CUSTOM_PROVIDERS = [];
-  }
-  return CUSTOM_PROVIDERS;
-}
-
-function persistCustomProviders() {
-  try {
-    localStorage.setItem(LS_CUSTOM_PROVIDERS, JSON.stringify(CUSTOM_PROVIDERS));
-  } catch (_) {}
-}
-
-function providerList() {
-  const out = Object.entries(BUILTIN_PRESETS).map(([id, p]) => ({
-    id, label: p.label, url: p.url, model: p.model, models: p.models || [], custom: false,
-  }));
-  loadCustomProviders().forEach(p => out.push({ ...p, custom: true }));
-  return out;
-}
-
-function getProvider(id) {
-  if (!id) return null;
-  return providerList().find(p => p.id === id) || null;
-}
-
-function providerByUrl(url) {
-  const u = normalizeUrl(url);
-  if (!u) return null;
-  return providerList().find(p => p.url && normalizeUrl(p.url) === u) || null;
-}
-
-function loadProviderKeys() {
-  try {
-    const v = JSON.parse(localStorage.getItem(LS_PROVIDER_KEYS) || "{}");
-    return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
-  } catch (_) {
-    return {};
-  }
-}
-
-function saveProviderKeys(map) {
-  try {
-    localStorage.setItem(LS_PROVIDER_KEYS, JSON.stringify(map));
-  } catch (_) {}
-}
-
-function keyFor(id) {
-  const map = loadProviderKeys();
-  return typeof map[id] === "string" ? map[id] : "";
-}
-
-function setKeyFor(id, key) {
-  const map = loadProviderKeys();
-  const val = String(key || "").trim();
-  if (val) map[id] = val;
-  else delete map[id];
-  saveProviderKeys(map);
-}
-
-/* 把输入框里当前的 Key 写回「它所属的服务商」槽位 */
-function storeActiveKey() {
-  setKeyFor(ACTIVE_PROVIDER, elKey.value);
-}
-
-function activeProviderInfo() {
-  return getProvider(ACTIVE_PROVIDER) || {
-    id: MANUAL_PROVIDER_ID, label: "手动配置", url: "", model: "", models: [], custom: true,
-  };
-}
-
-function renderProviderChips() {
-  const box = document.getElementById("provider-chips");
-  if (!box) return;
-  const keys = loadProviderKeys();
-  const html = providerList().map(p => {
-    const active = p.id === ACTIVE_PROVIDER;
-    const hasKey = !!(keys[p.id] || "").trim();
-    const cls = "btn provider-chip" + (active ? " chip-active" : "") + (hasKey ? " has-key" : "");
-    const tip = `${p.label} · ${p.url || "未设置 Base URL"} · ${hasKey ? "已保存 Key" : "未保存 Key"}`;
-    const main = `<button class="${cls}" onclick="applyProvider('${p.id}')" title="${escAttr(tip)}">` +
-      `${escHtml(p.label)}<span class="chip-dot"></span></button>`;
-    if (!p.custom) return main;
-    const pen = `<svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
-    const cross = `<svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-    return `<span class="chip-wrap">${main}` +
-      `<button class="btn btn-icon chip-mini" onclick="editProvider('${p.id}')" title="编辑该服务商">${pen}</button>` +
-      `<button class="btn btn-icon chip-mini" onclick="deleteProvider('${p.id}')" title="删除该服务商">${cross}</button></span>`;
-  }).join("");
-  const manualHasKey = !!(keys[MANUAL_PROVIDER_ID] || "").trim();
-  const manualCls = "btn provider-chip" +
-    (ACTIVE_PROVIDER === MANUAL_PROVIDER_ID ? " chip-active" : "") +
-    (manualHasKey ? " has-key" : "");
-  const manualChip = `<button class="${manualCls}" onclick="applyProvider('${MANUAL_PROVIDER_ID}')" ` +
-    `title="直接使用手填的 Base URL，Key 单独记一份，不与其他服务商串用">手动 URL<span class="chip-dot"></span></button>`;
-  box.innerHTML = html + manualChip +
-    `<button class="btn btn-gold-outline" onclick="openProviderEditor()">＋ 自定义服务商</button>`;
-  updateProviderLabels();
-}
-
-function updateProviderLabels() {
-  const p = activeProviderInfo();
-  const lb = document.getElementById("cfg-key-label");
-  if (lb) lb.textContent = `API Key（当前服务商：${p.label}，仅保存在本地浏览器）`;
-  if (elKey) elKey.placeholder = `sk-...（${p.label} 专用）`;
-  const hint = document.getElementById("key-hint");
-  if (hint) {
-    if (keyFor(p.id).trim()) {
-      hint.innerHTML = `<span class="badge-ok">✓ 已为「${escHtml(p.label)}」单独保存 Key</span>` +
-        `，切换服务商时自动换成对应服务商的 Key。`;
-    } else {
-      hint.innerHTML = `「${escHtml(p.label)}」还没有单独的 Key —— 切换过来不会沿用其他服务商的 Key，` +
-        `填好后会只记在这个服务商名下。`;
-    }
-  }
-}
-
-/* 切换服务商：先存下当前 Key，再载入目标服务商的 URL / 模型 / Key */
-function applyProvider(id) {
-  if (id !== MANUAL_PROVIDER_ID && !getProvider(id)) return;
-  storeActiveKey();
-  ACTIVE_PROVIDER = id;
-  try { localStorage.setItem(LS_ACTIVE_PROVIDER, id); } catch (_) {}
-  const p = activeProviderInfo();
-  if (id !== MANUAL_PROVIDER_ID) {
-    const models = (p.models && p.models.length) ? p.models : detectPresetModels(p.url);
-    elUrl.value = p.url || "";
-    // 自定义服务商没填默认模型时，退到模型列表第一个，避免把空模型名发出去
-    if (p.model) elModel.value = p.model;
-    else if (models.length) elModel.value = models[0];
-    renderModelSelect(models, elModel.value);
-    document.getElementById("models-status").textContent = "";
-  }
-  elKey.value = keyFor(id);
-  saveCfg();
-}
-
-/* 手动改 Base URL：若正好等于某个服务商的地址，就切到那个服务商（连同它的 Key） */
-function onBaseUrlInput() {
-  const match = providerByUrl(elUrl.value);
-  if (match && match.id !== ACTIVE_PROVIDER) {
-    storeActiveKey();
-    ACTIVE_PROVIDER = match.id;
-    try { localStorage.setItem(LS_ACTIVE_PROVIDER, ACTIVE_PROVIDER); } catch (_) {}
-    elKey.value = keyFor(ACTIVE_PROVIDER);
-  }
-  saveCfg();
-}
-
-/* ==================== 自定义服务商编辑器 ==================== */
-function openProviderEditor(id) {
-  PE_EDITING_ID = id || "";
-  const p = id ? getProvider(id) : null;
-  document.getElementById("pe-title").textContent = p ? `编辑服务商：${p.label}` : "添加自定义服务商";
-  document.getElementById("pe-label").value = p ? p.label : "";
-  document.getElementById("pe-url").value = p ? p.url : "";
-  document.getElementById("pe-model").value = p ? (p.model || "") : "";
-  document.getElementById("pe-models").value = p ? (p.models || []).join(", ") : "";
-  document.getElementById("pe-key").value = p ? keyFor(p.id) : "";
-  document.getElementById("pe-status").textContent = "";
-  document.getElementById("pe-test-btn").disabled = false;
-  document.getElementById("provider-editor").style.display = "block";
-  document.getElementById("pe-label").focus();
-}
-
-function closeProviderEditor() {
-  PE_EDITING_ID = "";
-  document.getElementById("provider-editor").style.display = "none";
-}
-
-function genProviderId() {
-  return "custom_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-}
-
-function parseModelList(raw) {
-  return String(raw || "").split(/[,，\n;；]/).map(s => s.trim()).filter(Boolean);
-}
-
-async function testProviderEditor() {
-  const st = document.getElementById("pe-status");
-  const btn = document.getElementById("pe-test-btn");
-  const url = document.getElementById("pe-url").value.trim();
-  const key = document.getElementById("pe-key").value.trim();
-  const modelsInput = document.getElementById("pe-models");
-  if (!url) { st.innerHTML = '<span style="color:var(--danger)">请先填写 Base URL</span>'; return; }
-  btn.disabled = true;
-  st.textContent = "正在连接接口…";
-  try {
-    const res = await fetch("/api/models", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ base_url: url, api_key: key }),
-    }).then(r => r.json());
-    if (res.error) {
-      st.innerHTML = `<span style="color:var(--danger)">${escHtml(res.error)}</span>`;
-    } else if (res.models && res.models.length) {
-      if (!parseModelList(modelsInput.value).length) modelsInput.value = res.models.slice(0, 12).join(", ");
-      st.innerHTML = `<span class="badge-ok">✓ 连接成功，接口返回 ${res.models.length} 个模型</span>` +
-        `（已填入前 12 个，可自行增删）`;
-    } else {
-      st.textContent = "连接成功，但接口未返回模型列表（可手动填模型名）。";
-    }
-  } catch (e) {
-    st.innerHTML = `<span style="color:var(--danger)">连接失败：${escHtml(e.message)}</span>`;
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-function saveProviderEditor() {
-  const st = document.getElementById("pe-status");
-  const label = document.getElementById("pe-label").value.trim();
-  const url = document.getElementById("pe-url").value.trim();
-  const model = document.getElementById("pe-model").value.trim();
-  const models = parseModelList(document.getElementById("pe-models").value);
-  const key = document.getElementById("pe-key").value.trim();
-  if (!label) { st.innerHTML = '<span style="color:var(--danger)">请填写服务商名称</span>'; return; }
-  if (!url) { st.innerHTML = '<span style="color:var(--danger)">请填写 Base URL</span>'; return; }
-  if (!/^https?:\/\//i.test(url)) {
-    st.innerHTML = '<span style="color:var(--danger)">Base URL 需要以 http:// 或 https:// 开头</span>';
-    return;
-  }
-  const editingId = PE_EDITING_ID;
-  const dup = providerList().find(p => p.label === label && p.id !== editingId);
-  if (dup) {
-    st.innerHTML = `<span style="color:var(--danger)">已有同名服务商「${escHtml(dup.label)}」，换个名字吧</span>`;
-    return;
-  }
-  loadCustomProviders();
-  let id = editingId;
-  if (editingId) {
-    const idx = CUSTOM_PROVIDERS.findIndex(p => p.id === editingId);
-    if (idx < 0) { st.innerHTML = '<span style="color:var(--danger)">这个服务商已经被删除了，请重新添加</span>'; return; }
-    CUSTOM_PROVIDERS[idx] = { ...CUSTOM_PROVIDERS[idx], label, url, model, models };
-  } else {
-    id = genProviderId();
-    CUSTOM_PROVIDERS.push({ id, label, url, model, models });
-  }
-  persistCustomProviders();
-  if (key) setKeyFor(id, key);   // 留空 = 保留原有 Key
-  closeProviderEditor();
-  applyProvider(id);
-}
-
-function editProvider(id) {
-  if (!getProvider(id)) return;
-  openProviderEditor(id);
-}
-
-function deleteProvider(id) {
-  const p = getProvider(id);
-  if (!p) return;
-  if (!confirm(`删除服务商「${p.label}」？它保存的 API Key 也会一并删除。`)) return;
-  const wasActive = ACTIVE_PROVIDER === id;
-  // 先清空输入框，避免切换服务商时把「待删除的 Key」又写回这个槽位
-  if (wasActive) elKey.value = "";
-  CUSTOM_PROVIDERS = loadCustomProviders().filter(x => x.id !== id);
-  persistCustomProviders();
-  setKeyFor(id, "");
-  if (wasActive) {
-    const next = providerList()[0];
-    applyProvider(next ? next.id : MANUAL_PROVIDER_ID);
-  } else {
-    saveCfg();
-  }
-}
-
-function detectPresetModels(url) {
-  const raw = String(url || "").trim();
-  if (!raw) return CURRENT_MODEL_LIST.length ? CURRENT_MODEL_LIST : BUILTIN_PRESETS.deepseek.models;
-  let host = "";
-  try { host = new URL(raw).hostname.toLowerCase(); } catch (_) { host = raw.toLowerCase(); }
-  for (const p of providerList()) {
-    if (!p.url) continue;
-    let ph = "";
-    try { ph = new URL(p.url).hostname.toLowerCase(); } catch (_) { continue; }
-    if (ph && host.includes(ph)) return p.models && p.models.length ? p.models : CURRENT_MODEL_LIST;
-  }
-  return CURRENT_MODEL_LIST.length ? CURRENT_MODEL_LIST : BUILTIN_PRESETS.deepseek.models;
-}
-
-async function fetchRemoteModels() {
-  const st = document.getElementById("models-status");
-  const btn = document.getElementById("fetch-models-btn");
-  btn.disabled = true;
-  st.textContent = "正在从接口拉取可用模型列表…";
-  try {
-    const res = await fetch("/api/models", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ base_url: elUrl.value.trim(), api_key: elKey.value.trim() }),
-    }).then(r => r.json());
-    if (res.error) {
-      st.innerHTML = `<span style="color:var(--danger)">${escHtml(res.error)}</span>`;
-    } else if (res.models && res.models.length) {
-      renderModelSelect(res.models, elModel.value.trim() || res.models[0]);
-      st.innerHTML = `<span class="badge-ok">✓ 已拉取 ${res.models.length} 个可用模型</span>`;
-    } else {
-      st.textContent = "接口未返回模型列表，可手动输入模型名。";
-    }
-  } catch (e) {
-    st.innerHTML = `<span style="color:var(--danger)">拉取失败：${escHtml(e.message)}</span>`;
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-function updateConciseBtn() {
-  const b = document.getElementById("concise-btn");
-  if (!b) return;
-  b.textContent = CONCISE_MODE ? "简洁" : "详细";
-  b.classList.toggle("btn-gold-outline", CONCISE_MODE);
-}
-function toggleConcise() {
-  CONCISE_MODE = !CONCISE_MODE;
-  localStorage.setItem("poe2_concise", String(CONCISE_MODE));
-  updateConciseBtn();
-}
-
-function saveCfg() {
-  localStorage.setItem("poe2_base_url", elUrl.value);
-  localStorage.setItem("poe2_model", elModel.value);
-  localStorage.setItem("poe2_fast_model", elFastModel.value);
-  try { localStorage.setItem(LS_ACTIVE_PROVIDER, ACTIVE_PROVIDER); } catch (_) {}
-  storeActiveKey();
-  document.getElementById("model-badge").textContent = elModel.value || "";
-  const sel = document.getElementById("cfg-model-select");
-  if (sel) {
-    sel.value = CURRENT_MODEL_LIST.includes(elModel.value) ? elModel.value : "__custom__";
-  }
-  renderProviderChips();
-}
-elUrl.addEventListener("input", onBaseUrlInput);
-[elModel, elFastModel, elKey].forEach(el => el.addEventListener("input", saveCfg));
-
-// 先渲染一次服务商按钮：即使 /api/config 拉取失败，设置面板里也不会空无一物
-renderProviderChips();
-const RS_KEYS = [
-  "context_window", "max_output_tokens", "request_timeout_sec",
-  "temperature", "require_tool_first", "single_max_steps", "expert_max_steps",
-  "limit_uniques", "limit_mods", "limit_bases", "limit_skills", "limit_rank_top_n",
-  "limit_passives", "limit_anoints", "limit_keywords",
-  "limit_mech_uniques", "limit_mech_mods", "limit_mech_skills",
-];
-
-function switchSettingsPane(pane) {
-  ["api", "limits", "stats"].forEach(p => {
-    document.getElementById("snav-" + p).classList.toggle("active", p === pane);
-    document.getElementById("spane-" + p).classList.toggle("active", p === pane);
-  });
-}
-
-async function loadRuntimeSettingsUI() {
-  try {
-    const res = await fetch("/api/settings").then(r => r.json());
-    const s = res.settings || {};
-    RS_KEYS.forEach(k => {
-      const el = document.getElementById("rs-" + k);
-      if (!el) return;
-      if (el.type === "checkbox") el.checked = !!s[k];
-      else el.value = s[k] ?? "";
-    });
-  } catch (_) {}
-}
-
-async function saveRuntimeSettingsUI() {
-  saveCfg();
-  const payload = {};
-  RS_KEYS.forEach(k => {
-    const el = document.getElementById("rs-" + k);
-    if (!el) return;
-    if (el.type === "checkbox") { payload[k] = el.checked; return; }
-    const raw = String(el.value ?? "").trim();
-    if (raw === "") return;          // 留空 = 这一项不动，避免 0 / NaN 把参数打回默认
-    const num = Number(raw);
-    if (Number.isFinite(num)) payload[k] = num;
-  });
-  const st = document.getElementById("rs-status");
-  st.textContent = "保存中…";
-  try {
-    const res = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ settings: payload }),
-    }).then(r => r.json());
-    if (res.ok) {
-      st.innerHTML = '<span class="badge-ok">✓ 已保存并生效</span>';
-      setTimeout(() => openSettings(false), 350);
-    } else {
-      st.innerHTML = `<span style="color:var(--danger)">${escHtml(res.error || "保存失败")}</span>`;
-    }
-  } catch (e) {
-    st.innerHTML = `<span style="color:var(--danger)">${escHtml(e.message)}</span>`;
-  }
-}
-
-async function resetRuntimeSettings() {
-  const res = await fetch("/api/settings", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ reset: true }),
-  }).then(r => r.json());
-  if (res.ok) {
-    await loadRuntimeSettingsUI();
-    document.getElementById("rs-status").innerHTML = '<span class="badge-ok">✓ 已恢复默认参数</span>';
-  }
-}
-
-function openSettings(open) {
-  document.getElementById("settings-modal").classList.toggle("open", open);
-  if (open) {
-    document.getElementById("rs-status").textContent = "";
-    loadRuntimeSettingsUI();
-  }
-}
-function toggleKeyVis() {
-  elKey.type = elKey.type === "password" ? "text" : "password";
-}
-function toggleConvSidebar() {
-  if (window.innerWidth <= 960) {
-    const isConv = document.getElementById("pane-conv").classList.contains("mobile-active");
-    switchMobilePane(isConv ? "chat" : "conv");
-    return;
-  }
-  const shell = document.getElementById("app-shell");
-  shell.classList.toggle("sidebar-collapsed");
-  setTimeout(() => { if (TREE.loaded) { resizeTreeCanvas(); renderTree(); } }, 200);
-}
-function switchMobilePane(side) {
-  const map = { left: "atlas", right: "chat", conv: "conv", chat: "chat", atlas: "atlas" };
-  const target = map[side] || "chat";
-  ["conv", "chat", "atlas"].forEach(p => {
-    const el = document.getElementById("pane-" + p);
-    if (el) el.classList.toggle("mobile-active", p === target);
-  });
-}
 function scrollNavTabs(dir) {
   const el = document.getElementById("atlas-nav-tabs");
   if (!el) return;
@@ -1979,7 +848,7 @@ function updateNavScrollBtns() {
 })();
 
 function switchLeftTab(tab) {
-  ["uniques", "mods", "bases", "craft", "skills", "tree", "asc", "anoint", "logic"].forEach(t => {
+  ["uniques", "mods", "bases", "craft", "skills", "tree", "asc", "anoint"].forEach(t => {
     document.getElementById("tab-" + t).classList.toggle("active", tab === t);
     document.getElementById("view-" + t).classList.toggle("active", tab === t);
   });
@@ -2000,7 +869,6 @@ function switchLeftTab(tab) {
   if (tab === "tree") ensureTreeLoaded();
   if (tab === "asc") ensureAscLoaded();
   if (tab === "anoint") ensureAnointsLoaded();
-  if (tab === "logic") loadCustomLogic();
 }
 
 let CRAFT_LIST = null;
@@ -2060,63 +928,12 @@ async function init() {
 
   HOVER_KEYWORDS = hoverData.keywords || {};
 
-  // 暗金名称索引（按名称长度降序，避免短名称截断长名称）
-  UNIQUE_INDEX = (cfg.unique_index || [])
-    .filter(x => x.name && x.name.length >= 2)
-    .sort((a, b) => b.name.length - a.name.length);
-  UNIQUE_NAME_TO_SLUG = {};
-  UNIQUE_INDEX.forEach(x => { UNIQUE_NAME_TO_SLUG[x.name] = x.slug; });
-
-  SKILL_INDEX = (cfg.skill_index || [])
-    .filter(x => x.name && x.name.length >= 2)
-    .sort((a, b) => b.name.length - a.name.length);
-
-  BASE_INDEX = (cfg.base_index || [])
-    .filter(x => x.name && x.name.length >= 3)
-    .sort((a, b) => b.name.length - a.name.length);
-
-  PASSIVE_INDEX = (cfg.passive_index || [])
-    .filter(x => x.id && x.name);
-
-  elUrl.value = localStorage.getItem("poe2_base_url") || cfg.default_base_url;
-  elModel.value = localStorage.getItem("poe2_model") || cfg.default_model;
-  elFastModel.value = localStorage.getItem("poe2_fast_model") || "";
-
-  // 服务商与「各自独立」的 API Key：URL 命中哪个服务商就用它的槽位，否则落到手动槽位
-  loadCustomProviders();
-  const urlProvider = providerByUrl(elUrl.value);
-  const savedProviderId = localStorage.getItem(LS_ACTIVE_PROVIDER) || "";
-  ACTIVE_PROVIDER = urlProvider
-    ? urlProvider.id
-    : (getProvider(savedProviderId) ? savedProviderId : MANUAL_PROVIDER_ID);
-  // 旧版只存了一个 Key，迁移到当前服务商名下后再删掉旧键，避免继续串用
-  let legacyKey = "";
-  try { legacyKey = localStorage.getItem("poe2_api_key") || ""; } catch (_) {}
-  if (legacyKey && !keyFor(ACTIVE_PROVIDER).trim()) setKeyFor(ACTIVE_PROVIDER, legacyKey);
-  try { localStorage.removeItem("poe2_api_key"); } catch (_) {}
-  elKey.value = keyFor(ACTIVE_PROVIDER);
-  renderModelSelect(detectPresetModels(elUrl.value), elModel.value);
-  renderProviderChips();
-  const savedMode = localStorage.getItem("poe2_agent_mode");
-  document.getElementById("agent-mode").value = (savedMode === "multi" || savedMode === "single") ? savedMode : "single";
-  updateConciseBtn();
-  document.getElementById("model-badge").textContent = elModel.value;
-
-  if (cfg.has_env_key) {
-    document.getElementById("env-hint").innerHTML = '<span class="badge-ok">✓ 已检测到后端 .env 中的 API_KEY</span>（此处留空将自动使用）';
-  }
   const st = cfg.stats;
-  document.getElementById("stat-card").innerHTML =
-    `装备词缀：<strong style="color:var(--gold)">${st.total_records.toLocaleString()}</strong> 条（${st.category_count} 分类）<br/>` +
-    `装备底材：<strong style="color:var(--gold)">${(st.base_count || 0).toLocaleString()}</strong> 件（${(st.base_categories || []).length} 部位）｜ 瓦尔腐化附魔：<strong style="color:var(--gold)">${st.vaal_enchant_count || 0}</strong> 条 ｜ 常规工艺：<strong style="color:var(--gold)">${st.crafting_count || 0}</strong> 件<br/>` +
-    `传奇暗金：<strong style="color:var(--gold)">${st.unique_count}</strong> 件（含详情卡片与图标）<br/>` +
-    `独立技能库：<strong style="color:var(--gold)">${st.skill_count}</strong> 条 ｜ 机制词典：<strong style="color:var(--gold)">${st.keyword_count}</strong> 条<br/>` +
-    `天赋树节点：<strong style="color:var(--gold)">${(st.passive_count || 0).toLocaleString()}</strong> 个（含加点规划与无向图 BFS 算点）`;
-
   const fillSel = (id, arr) => {
     const sel = document.getElementById(id);
     (arr || []).forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
   };
+  document.getElementById("s-meta").textContent = `输入关键词筛选 ${st.total_records.toLocaleString()} 条词缀。`;
   fillSel("s-cat", st.categories);
   fillSel("s-src", st.sources);
   fillSel("b-group", st.base_groups);
@@ -2125,191 +942,7 @@ async function init() {
   fillSel("u-cls", st.unique_classes);
   refreshCustomTagOptions(st.unique_custom_tags || []);
 
-  if (cfg.version) {
-    const vEl = document.getElementById("upd-cur-ver");
-    if (vEl) vEl.textContent = "v" + cfg.version;
-  }
-
-  // 默认加载暗金列表 & 恢复多对话会话 & 静默检查更新
   runUniqueSearch();
-  loadConversations();
-  checkAppUpdate(true);
-}
-
-let LAST_UPDATE_INFO = null;
-
-async function checkAppUpdate(silent = false) {
-  const btn = document.getElementById("upd-check-btn");
-  const applyBtn = document.getElementById("upd-apply-btn");
-  const badge = document.getElementById("upd-latest-badge");
-  const st = document.getElementById("upd-status");
-  const notes = document.getElementById("upd-notes");
-  const pill = document.getElementById("update-pill-btn");
-
-  if (!silent && btn) btn.disabled = true;
-  if (!silent && st) st.textContent = "正在连接 GitHub 检查最新版本…";
-
-  try {
-    const info = await fetch("/api/update_check").then(r => r.json());
-    LAST_UPDATE_INFO = info;
-    if (!info.ok) {
-      if (!silent && st) st.innerHTML = `<span style="color:var(--danger)">${escHtml(info.error || "检查失败")}</span>`;
-      return;
-    }
-    document.getElementById("upd-cur-ver").textContent = "v" + info.current_version;
-    if (info.has_update) {
-      badge.innerHTML = `→ 最新 <strong style="color:var(--ok)">v${escHtml(info.latest_version)}</strong>`;
-      applyBtn.style.display = "inline-flex";
-      const sizeMb = info.asset_size ? `（约 ${(info.asset_size / 1048576).toFixed(1)} MB）` : "";
-      st.innerHTML = `发现新版本 <strong>${escHtml(info.release_name)}</strong>${sizeMb}，点击「一键更新并重启」自动升级，或前往 <a href="${escAttr(info.release_url)}" target="_blank" style="color:var(--gold-strong)">GitHub Release</a>。`;
-      if (info.release_notes) {
-        notes.style.display = "block";
-        notes.textContent = info.release_notes;
-      }
-      if (pill) {
-        pill.style.display = "inline-flex";
-        pill.textContent = `发现新版 v${info.latest_version} · 一键更新`;
-      }
-      if (silent && sessionStorage.getItem("poe2_later_ver") !== info.latest_version) {
-        openUpdateAnnounceModal(info);
-      }
-    } else {
-      badge.innerHTML = `<span class="badge-ok">已是最新（线上 v${escHtml(info.latest_version)}）</span>`;
-      applyBtn.style.display = "none";
-      notes.style.display = "none";
-      if (!silent) st.innerHTML = `<span class="badge-ok">当前已是最新版本，无需更新。</span>`;
-      if (pill) pill.style.display = "none";
-    }
-  } catch (e) {
-    if (!silent && st) st.innerHTML = `<span style="color:var(--danger)">检查失败：${escHtml(e.message)}</span>`;
-  } finally {
-    if (!silent && btn) btn.disabled = false;
-  }
-}
-
-function openUpdateAnnounceModal(info) {
-  const modal = document.getElementById("update-announce-modal");
-  if (!modal || !info) return;
-  const verEl = document.getElementById("upd-ann-ver");
-  const metaEl = document.getElementById("upd-ann-meta");
-  const notesEl = document.getElementById("upd-ann-notes");
-  if (verEl) verEl.textContent = `v${info.current_version} → v${info.latest_version}`;
-  if (metaEl) {
-    const sizeMb = info.asset_size ? ` · 约 ${(info.asset_size / 1048576).toFixed(1)} MB` : "";
-    metaEl.innerHTML = `<strong>${escHtml(info.release_name || ("v" + info.latest_version))}</strong><span style="color:var(--muted)">${escHtml(sizeMb)}</span>`;
-  }
-  if (notesEl) {
-    notesEl.textContent = (info.release_notes || "").trim() || "暂无详细更新日志，可点击下方「立即更新」或前往 GitHub Release 查看。";
-  }
-  modal.classList.add("open");
-}
-
-function dismissUpdateAnnounce() {
-  const modal = document.getElementById("update-announce-modal");
-  if (modal) modal.classList.remove("open");
-  if (LAST_UPDATE_INFO && LAST_UPDATE_INFO.latest_version) {
-    try { sessionStorage.setItem("poe2_later_ver", LAST_UPDATE_INFO.latest_version); } catch (e) {}
-  }
-}
-
-function confirmUpdateNow() {
-  const modal = document.getElementById("update-announce-modal");
-  if (modal) modal.classList.remove("open");
-  openSettings(true);
-  switchSettingsPane("stats");
-  applyAppUpdate();
-}
-
-async function createDesktopShortcut() {
-  const btn = document.getElementById("shortcut-create-btn");
-  const st = document.getElementById("shortcut-status");
-  if (btn) btn.disabled = true;
-  if (st) st.textContent = "正在识别系统并生成桌面启动图标…";
-  try {
-    const res = await fetch("/api/create_shortcut", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    }).then(r => r.json());
-    if (res.ok) {
-      if (st) st.innerHTML = `<span class="badge-ok">${escHtml(res.message || "已创建桌面图标")}</span><div class="mono-num" style="margin-top:4px;font-size:11px;color:var(--muted);word-break:break-all">${escHtml(res.path || "")}</div>`;
-    } else {
-      if (st) st.innerHTML = `<span style="color:var(--danger)">创建失败：${escHtml(res.error || "未知错误")}</span>`;
-    }
-  } catch (e) {
-    if (st) st.innerHTML = `<span style="color:var(--danger)">创建失败：${escHtml(e.message)}</span>`;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-async function applyAppUpdate() {
-  const applyBtn = document.getElementById("upd-apply-btn");
-  const checkBtn = document.getElementById("upd-check-btn");
-  const st = document.getElementById("upd-status");
-  const preserve = document.getElementById("upd-preserve").checked;
-
-  applyBtn.disabled = true;
-  checkBtn.disabled = true;
-  st.textContent = "正在启动更新任务…";
-
-  try {
-    const startRes = await fetch("/api/update_apply", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        download_url: LAST_UPDATE_INFO ? LAST_UPDATE_INFO.download_url : "",
-        preserve_user_files: preserve,
-      }),
-    }).then(r => r.json());
-
-    if (!startRes.ok) {
-      st.innerHTML = `<span style="color:var(--danger)">${escHtml(startRes.error || "启动更新失败")}</span>`;
-      applyBtn.disabled = false;
-      checkBtn.disabled = false;
-      return;
-    }
-
-    const timer = setInterval(async () => {
-      try {
-        const s = await fetch("/api/update_status").then(r => r.json());
-        if (s.status) st.textContent = s.status;
-        if (s.error) {
-          clearInterval(timer);
-          st.innerHTML = `<span style="color:var(--danger)">更新失败：${escHtml(s.error)}</span>`;
-          applyBtn.disabled = false;
-          checkBtn.disabled = false;
-          return;
-        }
-        if (s.done) {
-          clearInterval(timer);
-          st.innerHTML = `<span class="badge-ok">${escHtml(s.status || "更新完成，正在自动刷新页面…")}</span>`;
-          // 等待后端热重启完成后自动刷新页面
-          let retries = 0;
-          const waitAlive = setInterval(async () => {
-            retries++;
-            try {
-              const r = await fetch("/api/config", { cache: "no-store" });
-              if (r.ok && retries >= 2) {
-                clearInterval(waitAlive);
-                location.reload();
-              }
-            } catch (_) {}
-            if (retries > 25) {
-              clearInterval(waitAlive);
-              st.innerHTML = `<span class="badge-ok">更新已完成，请手动刷新页面。</span>`;
-            }
-          }, 800);
-        }
-      } catch (_) {
-        // 服务正在重启瞬间可能短暂断连，继续等待恢复
-      }
-    }, 600);
-  } catch (e) {
-    st.innerHTML = `<span style="color:var(--danger)">更新请求异常：${escHtml(e.message)}</span>`;
-    applyBtn.disabled = false;
-    checkBtn.disabled = false;
-  }
 }
 
 async function runBaseSearch() {
@@ -2396,137 +1029,6 @@ async function loadVaalPanel() {
   `).join("");
 }
 
-/* ==================== 多对话管理（localStorage 持久化） ==================== */
-function saveConversations() {
-  try {
-    // 最多保留最近 30 个对话，防止超出浏览器存储配额
-    const trimmed = conversations.slice(0, 30);
-    localStorage.setItem(CONV_STORAGE_KEY, JSON.stringify({ activeConvId, conversations: trimmed }));
-  } catch (e) {}
-}
-
-function getActiveConv() {
-  return conversations.find(c => c.id === activeConvId);
-}
-
-function loadConversations() {
-  try {
-    const raw = localStorage.getItem(CONV_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.conversations) && parsed.conversations.length) {
-        conversations = parsed.conversations;
-        activeConvId = parsed.activeConvId && conversations.some(c => c.id === parsed.activeConvId)
-          ? parsed.activeConvId
-          : conversations[0].id;
-        renderConvBar();
-        renderActiveConvMessages();
-        return;
-      }
-    }
-  } catch (e) {}
-  createNewConversation();
-}
-
-function createNewConversation() {
-  if (isBusy) stopChat();
-  const id = "conv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-  conversations.unshift({ id, title: "新对话", messages: [] });
-  activeConvId = id;
-  saveConversations();
-  renderConvBar();
-  renderActiveConvMessages();
-  elInput.focus();
-}
-
-function switchConversation(id) {
-  if (id === activeConvId) return;
-  if (isBusy) stopChat();
-  activeConvId = id;
-  saveConversations();
-  renderConvBar();
-  renderActiveConvMessages();
-}
-
-function deleteConversation(id, evt) {
-  if (evt) evt.stopPropagation();
-  if (isBusy && id === activeConvId) stopChat();
-  conversations = conversations.filter(c => c.id !== id);
-  if (!conversations.length) {
-    createNewConversation();
-    return;
-  }
-  if (activeConvId === id) {
-    activeConvId = conversations[0].id;
-  }
-  saveConversations();
-  renderConvBar();
-  renderActiveConvMessages();
-}
-
-function clearCurrentChat() {
-  if (isBusy) stopChat();
-  const conv = getActiveConv();
-  if (!conv) return;
-  conv.messages = [];
-  conv.title = "新对话";
-  saveConversations();
-  renderConvBar();
-  renderActiveConvMessages();
-}
-
-function renameConversation(id, evt) {
-  if (evt) evt.stopPropagation();
-  const conv = conversations.find(c => c.id === id);
-  if (!conv) return;
-  const next = window.prompt("给这个对话起个名字：", conv.title || "新对话");
-  if (next === null) return;
-  const trimmed = next.trim();
-  if (!trimmed) return;
-  conv.title = trimmed;
-  conv.customTitle = true;
-  saveConversations();
-  renderConvBar();
-}
-
-function renderConvBar() {
-  const list = document.getElementById("conv-list");
-  const hdrTitle = document.getElementById("active-conv-title");
-  const active = getActiveConv();
-  if (hdrTitle) hdrTitle.textContent = active ? active.title : "新对话";
-  if (!list) return;
-  list.innerHTML = conversations.map(c => `
-    <div class="conv-item ${c.id === activeConvId ? "active" : ""}" onclick="switchConversation('${escAttr(c.id)}')" ondblclick="renameConversation('${escAttr(c.id)}', event)" title="${escAttr(c.title)}（双击可重命名）">
-      <span class="conv-item-title">${escHtml(c.title)}</span>
-      <span class="conv-item-actions">
-        <button class="conv-icon-btn" title="重命名" onclick="renameConversation('${escAttr(c.id)}', event)">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        </button>
-        <button class="conv-icon-btn del" title="删除此对话" onclick="deleteConversation('${escAttr(c.id)}', event)">
-          <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </span>
-    </div>
-  `).join("");
-}
-
-function renderActiveConvMessages() {
-  const conv = getActiveConv();
-  elScroll.innerHTML = "";
-  chatHistory = [];
-  if (!conv || !conv.messages.length) {
-    elScroll.innerHTML = WELCOME_HTML;
-    return;
-  }
-  for (const m of conv.messages) {
-    if (m.role === "user" || m.role === "assistant") {
-      chatHistory.push({ role: m.role, content: m.content });
-    }
-    appendMessage(m.role, m.content, m.toolTrace, m.toolSkills, m.routeInfo, m.expertTrace, m.passivePath, false, m.elapsedSec);
-  }
-  elScroll.scrollTop = elScroll.scrollHeight;
-}
-
 function refreshCustomTagOptions(allTags) {
   const sel = document.getElementById("u-tag");
   const cur = sel.value;
@@ -2605,7 +1107,6 @@ function showUniqueList() {
 
 async function openUniqueDetail(slug) {
   switchLeftTab("uniques");
-  switchMobilePane("left");
   const u = await fetch("/api/unique/" + encodeURIComponent(slug)).then(r => r.json());
   if (u.error) return;
   CURRENT_DETAIL_ITEM = u;
@@ -2635,7 +1136,7 @@ async function openUniqueDetail(slug) {
 
     <div class="detail-tags-card">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong style="font-size:12px;color:var(--gold)">手动自定义标签（同步给 AI 检索）</strong>
+        <strong style="font-size:12px;color:var(--gold)">手动自定义标签</strong>
         <a href="${escAttr(u.url)}" target="_blank" style="font-size:12px;color:#70c8ff;text-decoration:none">编年史原页 ↗</a>
       </div>
       <div class="unique-tags-row" id="detail-tags-row">${renderDetailTagRow(u.slug, u.custom_tags || [])}</div>
@@ -2713,7 +1214,7 @@ async function runUniqueSearch() {
 }
 document.getElementById("u-kw").addEventListener("keydown", e => { if (e.key === "Enter") runUniqueSearch(); });
 
-/* ==================== 左侧：词缀查库 & 技能库 & 知识逻辑 ==================== */
+/* ==================== 左侧：词缀查库 & 技能库 ==================== */
 async function runModSearch() {
   const payload = {
     keywords: document.getElementById("s-kw").value,
@@ -2767,7 +1268,6 @@ function filterSupGrid(query) {
 async function openSkillDetail(slug) {
   hideTooltip();
   switchLeftTab("skills");
-  switchMobilePane("left");
   const sk = await fetch("/api/skill/" + encodeURIComponent(slug)).then(r => r.json());
   if (sk.error) return;
   document.getElementById("skills-list-mode").style.display = "none";
@@ -2975,576 +1475,6 @@ document.getElementById("sk-kw").addEventListener("input", () => {
   SKILL_KW_TIMER = setTimeout(runSkillSearch, 280);
 });
 
-
-async function loadCustomLogic() {
-  const res = await fetch("/api/custom_logic").then(r => r.json());
-  const ed = document.getElementById("logic-editor");
-  ed.value = res.content || "";
-  document.getElementById("logic-status").textContent = `已加载（${ed.value.length} 字）`;
-}
-async function saveCustomLogic() {
-  const ed = document.getElementById("logic-editor");
-  const st = document.getElementById("logic-status");
-  st.textContent = "保存中…";
-  const res = await fetch("/api/custom_logic", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: ed.value }),
-  }).then(r => r.json());
-  st.innerHTML = res.ok ? `<span class="badge-ok">✓ 已保存生效（${res.length} 字）</span>` : "保存失败";
-}
-document.getElementById("logic-editor").addEventListener("keydown", e => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveCustomLogic(); }
-});
-
-/* ==================== 右侧：AI 对话 + 自动识别暗金链接 & 左侧联动 ==================== */
-function findMentionedUniques(rawText) {
-  // 优先识别「重点推荐」的暗金（出现在标题、加粗、图片语法中），其次才是正文顺带提及的暗金
-  const featured = [];
-  const normal = [];
-  const seen = new Set();
-
-  const isFeatured = (text, name) => {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // 命中图片 ![名称]、加粗 **...名称...** 或 Markdown 标题行 # ...名称
-    const re = new RegExp(`(!\\[${escaped}\\]|\\*\\*[^\\n*]{0,20}${escaped}[^\\n*]{0,20}\\*\\*|^#{1,4}\\s+[^\\n]*${escaped})`, "m");
-    return re.test(text);
-  };
-
-  const hits = [];
-  for (const item of UNIQUE_INDEX) {
-    const idx = rawText.indexOf(item.name);
-    if (idx !== -1) {
-      hits.push({
-        idx,
-        name: item.name,
-        slug: item.slug,
-        item_class: item.item_class || "",
-        featured: isFeatured(rawText, item.name),
-      });
-    }
-  }
-  // 重点推荐优先，同级别按首次出现位置排序
-  hits.sort((a, b) => (b.featured - a.featured) || (a.idx - b.idx) || (b.name.length - a.name.length));
-  const nameCounts = {};
-  hits.forEach(h => { nameCounts[h.name] = (nameCounts[h.name] || 0) + 1; });
-  for (const h of hits) {
-    if (!seen.has(h.slug)) {
-      seen.add(h.slug);
-      const label = nameCounts[h.name] > 1 && h.item_class ? `${h.name}(${h.item_class})` : h.name;
-      (h.featured ? featured : normal).push({ name: h.name, label, slug: h.slug });
-    }
-  }
-  return [...featured, ...normal];
-}
-
-function findMentionedSkills(rawText, toolSkills) {
-  const fromToolSlugs = new Set((toolSkills || []).map(x => x.slug));
-  const pool = [...(toolSkills || [])];
-  SKILL_INDEX.forEach(s => {
-    if (!fromToolSlugs.has(s.slug) && !SKILL_STOPWORDS.has(s.name)) {
-      pool.push(s);
-    }
-  });
-
-  const hits = [];
-  const seen = new Set();
-  for (const item of pool) {
-    if (seen.has(item.slug)) continue;
-    const idx = rawText.indexOf(item.name);
-    if (idx !== -1) {
-      seen.add(item.slug);
-      hits.push({
-        idx,
-        name: item.name,
-        slug: item.slug,
-        category: item.category || "",
-        fromTool: fromToolSlugs.has(item.slug),
-      });
-    }
-  }
-  // 本轮工具返回的技能优先，其次按在回复中首次出现顺序
-  hits.sort((a, b) => (b.fromTool - a.fromTool) || (a.idx - b.idx) || (b.name.length - a.name.length));
-  // 同名去重（如重名技能只留第一条）
-  const out = [];
-  const seenName = new Set();
-  for (const h of hits) {
-    if (!seenName.has(h.name)) {
-      seenName.add(h.name);
-      out.push(h);
-    }
-  }
-  return out;
-}
-
-function findMentionedBases(rawText, excludeNames) {
-  const ex = new Set(excludeNames || []);
-  const hits = [];
-  const seen = new Set();
-  for (const item of BASE_INDEX) {
-    if (seen.has(item.name) || ex.has(item.name)) continue;
-    const idx = rawText.indexOf(item.name);
-    if (idx !== -1) {
-      seen.add(item.name);
-      hits.push({ idx, name: item.name, slug: item.slug, category: item.category || "" });
-    }
-  }
-  hits.sort((a, b) => (a.idx - b.idx) || (b.name.length - a.name.length));
-  return hits;
-}
-
-function findMentionedPassives(rawText, excludeNames) {
-  if (!rawText || !PASSIVE_INDEX.length) return [];
-  const ex = new Set(excludeNames || []);
-  const hits = [];
-  const seenId = new Set();
-  const seenMatch = new Set();
-  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-  for (const item of PASSIVE_INDEX) {
-    if (seenId.has(item.id)) continue;
-    let matchText = "";
-    let idx = -1;
-
-    // 1. 优先匹配完整双语名（如 Chaos Inoculation(异灵之体)）
-    if (item.name && !ex.has(item.name) && !PASSIVE_STOPWORDS.has(item.name)) {
-      const i = rawText.indexOf(item.name);
-      if (i !== -1) { matchText = item.name; idx = i; }
-    }
-    // 2. 其次匹配中文名（如 异灵之体）
-    if (idx === -1 && item.cn && item.cn.length >= 2 && !ex.has(item.cn) && !PASSIVE_STOPWORDS.has(item.cn)) {
-      const i = rawText.indexOf(item.cn);
-      if (i !== -1) { matchText = item.cn; idx = i; }
-    }
-    // 3. 再次匹配英文名（长度 >= 5 且词边界匹配，避免误伤单词片段）
-    if (idx === -1 && item.en && item.en.length >= 5 && !ex.has(item.en)) {
-      const m = new RegExp(`(?<![A-Za-z])${escRe(item.en)}(?![A-Za-z])`).exec(rawText);
-      if (m) { matchText = item.en; idx = m.index; }
-    }
-
-    if (idx !== -1 && matchText && !seenMatch.has(matchText)) {
-      seenId.add(item.id);
-      seenMatch.add(matchText);
-      hits.push({
-        idx,
-        id: item.id,
-        name: item.name,
-        matchText,
-        type: item.type || "",
-        asc: item.asc || "",
-      });
-    }
-  }
-  hits.sort((a, b) => (a.idx - b.idx) || (b.matchText.length - a.matchText.length));
-  return hits;
-}
-
-async function openPassiveNode(nodeId) {
-  if (!nodeId) return;
-  switchLeftTab("tree");
-  await ensureTreeLoaded();
-  const n = TREE.nodes[nodeId];
-  if (!n) {
-    treeToast("未在当前天赋图中找到该节点", true);
-    return;
-  }
-  if (n.asc) {
-    const grp = TREE.classGroups.find(g => (g.ascendancies || []).some(a => a.name === n.asc));
-    if (grp && grp.start !== TREE.startId) setTreeClass(grp.start, false);
-    if (TREE.ascName !== n.asc) setTreeAsc(n.asc, true);
-  } else if (TREE.ascName) {
-    setTreeAsc("", true);
-  }
-  TREE.selectedId = nodeId;
-  TREE.searchMatches = new Set([nodeId]);
-  TREE.sideOpen = true;
-  treeFocusNodes([nodeId]);
-  renderTreeSide();
-  requestTreeRender();
-  treeToast(`已定位天赋：${n.n || nodeId}`);
-  if (window.innerWidth <= 960) switchMobilePane("atlas");
-}
-
-function openBaseItem(name, category) {
-  switchLeftTab("bases");
-  const kwEl = document.getElementById("b-kw");
-  const grpEl = document.getElementById("b-group");
-  const catEl = document.getElementById("b-cat");
-  const impEl = document.getElementById("b-imp");
-  if (kwEl) kwEl.value = name || "";
-  if (grpEl) grpEl.value = "";
-  if (catEl) catEl.value = category || "";
-  if (impEl) impEl.checked = false;
-  runBaseSearch();
-  if (window.innerWidth <= 960) switchMobilePane("atlas");
-}
-
-function linkifyEntitiesInHtml(htmlStr, mentionedUniques, mentionedSkills, mentionedBases, mentionedPassives) {
-  const all = [
-    ...(mentionedUniques || []).map(u => ({ type: "unique", name: u.name, slug: u.slug })),
-    ...(mentionedSkills || []).map(s => ({ type: "skill", name: s.name, slug: s.slug })),
-    ...(mentionedBases || []).map(b => ({ type: "base", name: b.name, slug: b.slug, category: b.category || "" })),
-    ...(mentionedPassives || []).map(p => ({ type: "passive", name: p.matchText || p.name, fullName: p.name, id: p.id })),
-  ];
-  if (!all.length) return htmlStr;
-  // 按名称长度降序，且同一位置避免重复套标签
-  all.sort((a, b) => b.name.length - a.name.length);
-  const parts = htmlStr.split(/(<[^>]+>)/g);
-  for (let i = 0; i < parts.length; i += 2) {
-    let seg = parts[i];
-    for (const ent of all) {
-      const en = escHtml(ent.name);
-      if (!seg.includes(en)) continue;
-      let replacement = "";
-      if (ent.type === "unique") {
-        replacement = `<a class="unique-ref" href="javascript:void(0)" onclick="openUniqueDetail('${escAttr(ent.slug)}')" title="点击在右侧查看暗金「${escAttr(ent.name)}」">${en}</a>`;
-      } else if (ent.type === "skill") {
-        replacement = `<a class="skill-ref" href="javascript:void(0)" onclick="openSkillDetail('${escAttr(ent.slug)}')" title="点击在右侧查看技能「${escAttr(ent.name)}」详情与等级表">${en}</a>`;
-      } else if (ent.type === "passive") {
-        replacement = `<a class="passive-ref" href="javascript:void(0)" onclick="openPassiveNode('${escAttr(ent.id)}')" title="点击在右侧天赋树定位「${escAttr(ent.fullName || ent.name)}」">${en}</a>`;
-      } else {
-        replacement = `<a class="base-ref" href="javascript:void(0)" onclick="openBaseItem('${escAttr(ent.name)}','${escAttr(ent.category)}')" title="点击在右侧底材库查看「${escAttr(ent.name)}」">${en}</a>`;
-      }
-      // 用占位符防止后续短词替换进已生成的标签里
-      const subParts = seg.split(/(<[^>]+>)/g);
-      for (let j = 0; j < subParts.length; j += 2) {
-        if (subParts[j].includes(en)) subParts[j] = subParts[j].split(en).join(replacement);
-      }
-      seg = subParts.join("");
-    }
-    parts[i] = seg;
-  }
-  return parts.join("");
-}
-
-function renderMarkdown(md, mentionedUniques, mentionedSkills, mentionedBases, mentionedPassives) {
-  const lines = md.replace(/\r\n/g, "\n").split("\n");
-  let html = "", inList = false, inTable = false;
-
-  const fmtInline = s => escHtml(s)
-    .replace(/!\[([^\]]*)\]\((\/unique-images\/[^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />')
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-
-  const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
-  const closeTable = () => { if (inTable) { html += "</tbody></table>"; inTable = false; } };
-
-  for (const line of lines) {
-    if (/^\s*\|.*\|\s*$/.test(line)) {
-      closeList();
-      const cells = line.trim().slice(1, -1).split("|").map(c => c.trim());
-      if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue;
-      if (!inTable) {
-        inTable = true;
-        html += "<table><thead><tr>" + cells.map(c => `<th>${fmtInline(c)}</th>`).join("") + "</tr></thead><tbody>";
-      } else {
-        html += "<tr>" + cells.map(c => `<td>${fmtInline(c)}</td>`).join("") + "</tr>";
-      }
-      continue;
-    } else {
-      closeTable();
-    }
-    if (/^###\s+/.test(line)) { closeList(); html += `<h3>${fmtInline(line.replace(/^###\s+/, ""))}</h3>`; }
-    else if (/^##\s+/.test(line)) { closeList(); html += `<h2>${fmtInline(line.replace(/^##\s+/, ""))}</h2>`; }
-    else if (/^#\s+/.test(line)) { closeList(); html += `<h1>${fmtInline(line.replace(/^#\s+/, ""))}</h1>`; }
-    else if (/^\s*[-*]\s+/.test(line)) {
-      if (!inList) { html += "<ul>"; inList = true; }
-      html += `<li>${fmtInline(line.replace(/^\s*[-*]\s+/, ""))}</li>`;
-    } else if (line.trim() === "") {
-      closeList();
-    } else {
-      closeList();
-      html += `<p>${fmtInline(line)}</p>`;
-    }
-  }
-  closeList(); closeTable();
-  return linkifyEntitiesInHtml(html, mentionedUniques || [], mentionedSkills || [], mentionedBases || [], mentionedPassives || []);
-}
-
-function appendMessage(role, content, toolTrace, toolSkills, routeInfo, expertTrace, passivePath, autoJump = true, elapsedSec = null) {
-  const welcome = document.getElementById("welcome");
-  if (welcome) welcome.remove();
-
-  const wrap = document.createElement("div");
-  wrap.className = "msg " + role;
-
-  let mentioned = [];
-  let mentionedSkills = [];
-  let mentionedBases = [];
-  let mentionedPassives = [];
-  if (role === "assistant" && content) {
-    mentioned = findMentionedUniques(content);
-    mentionedSkills = findMentionedSkills(content, toolSkills);
-    mentionedBases = findMentionedBases(content, [...mentioned.map(x => x.name), ...mentionedSkills.map(x => x.name)]);
-    mentionedPassives = findMentionedPassives(content, [...mentioned.map(x => x.name), ...mentionedSkills.map(x => x.name), ...mentionedBases.map(x => x.name)]);
-  }
-
-  const timeTag = elapsedSec != null ? ` · 耗时 ${elapsedSec}s` : "";
-
-  // 多专家协作轨迹（如有）
-  if (expertTrace && expertTrace.length) {
-    const details = document.createElement("details");
-    details.className = "tools-box";
-    const rMode = (routeInfo && routeInfo.mode === "multi_expert")
-      ? `多专家并发协作：${(routeInfo.experts || []).join(" + ")} → 主控汇总`
-      : `智能路由 → ${(routeInfo && routeInfo.experts ? routeInfo.experts[0] : expertTrace[0].label)}`;
-    const totalCalls = (toolTrace || []).length;
-    details.innerHTML =
-      `<summary>${escHtml(rMode)}（${totalCalls} 次查库${timeTag}，点击展开）</summary>` +
-      (routeInfo && routeInfo.reason ? `<div style="margin-top:4px;color:var(--muted)">路由依据：${escHtml(routeInfo.reason)}</div>` : "") +
-      expertTrace.map(ex => `
-        <details class="expert-card">
-          <summary>${escHtml(ex.label)}（${ex.tool_count} 次查库）</summary>
-          ${ex.task ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">子任务：${escHtml(ex.task)}</div>` : ""}
-          ${(ex.tools || []).map(t => `<div class="tool-item">▸ ${escHtml(t.name)}(${escHtml(JSON.stringify(t.args))}) → ${escHtml(JSON.stringify(t.summary))}</div>`).join("")}
-          ${expertTrace.length > 1 && ex.summary ? `<div class="expert-report">${escHtml(ex.summary)}</div>` : ""}
-        </details>
-      `).join("");
-    wrap.appendChild(details);
-  } else if (toolTrace && toolTrace.length) {
-    const details = document.createElement("details");
-    details.className = "tools-box";
-    details.innerHTML = `<summary>已调用 ${toolTrace.length} 次本地数据库工具${timeTag}（点击展开）</summary>` +
-      toolTrace.map(t => `<div class="tool-item">▸ ${escHtml(t.name)}(${escHtml(JSON.stringify(t.args))})\n  摘要：${escHtml(JSON.stringify(t.summary))}</div>`).join("");
-    wrap.appendChild(details);
-  }
-
-  const routedSkillOnly = expertTrace && expertTrace.length === 1 && expertTrace[0].expert === "skill";
-  const usedSkillTool = routedSkillOnly || (toolTrace || []).some(t => /rank_skills_by_level|search_skills|get_skill_detail/.test(t.name));
-  const jumpToSkillFirst = mentionedSkills.length > 0 && (mentioned.length === 0 || routedSkillOnly || (usedSkillTool && !(expertTrace && expertTrace.length === 1 && expertTrace[0].expert === "gear")));
-
-  if (mentioned.length) {
-    const bar = document.createElement("div");
-    bar.className = "linked-bar";
-    bar.innerHTML = `<span class="linked-bar-label">联动暗金：</span>` +
-      mentioned.map((u, idx) =>
-        `<button class="linked-chip ${(!jumpToSkillFirst && idx === 0) ? "active" : ""}" onclick="selectLinkedChip(this, 'unique', '${escAttr(u.slug)}')">${escHtml(u.label || u.name)}</button>`
-      ).join("");
-    wrap.appendChild(bar);
-  }
-
-  if (mentionedSkills.length) {
-    const sbar = document.createElement("div");
-    sbar.className = "linked-bar linked-bar-skill";
-    sbar.innerHTML = `<span class="linked-bar-label">联动技能：</span>` +
-      mentionedSkills.slice(0, 15).map((s, idx) =>
-        `<button class="linked-chip linked-chip-skill ${(jumpToSkillFirst && idx === 0) ? "active" : ""}" onclick="selectLinkedChip(this, 'skill', '${escAttr(s.slug)}')">${escHtml(s.name)}</button>`
-      ).join("");
-    wrap.appendChild(sbar);
-  }
-
-  if (mentionedBases.length) {
-    const bbar = document.createElement("div");
-    bbar.className = "linked-bar linked-bar-base";
-    bbar.innerHTML = `<span class="linked-bar-label">联动底材：</span>` +
-      mentionedBases.slice(0, 15).map((b, idx) =>
-        `<button class="linked-chip linked-chip-base ${(!mentioned.length && !mentionedSkills.length && idx === 0) ? "active" : ""}" onclick="selectLinkedChip(this, 'base', '${escAttr(b.name)}', '${escAttr(b.category)}')">${escHtml(b.name)}</button>`
-      ).join("");
-    wrap.appendChild(bbar);
-  }
-
-  if (mentionedPassives.length) {
-    const pbar = document.createElement("div");
-    pbar.className = "linked-bar linked-bar-passive";
-    pbar.innerHTML = `<span class="linked-bar-label">联动天赋：</span>` +
-      mentionedPassives.slice(0, 15).map((p, idx) =>
-        `<button class="linked-chip linked-chip-passive ${(!mentioned.length && !mentionedSkills.length && !mentionedBases.length && idx === 0) ? "active" : ""}" onclick="selectLinkedChip(this, 'passive', '${escAttr(p.id)}')" title="${escAttr(p.name)}">${escHtml(p.matchText)}</button>`
-      ).join("");
-    wrap.appendChild(pbar);
-  }
-
-  const bubble = document.createElement("div");
-  bubble.className = "bubble" + (role === "assistant" ? " md" : "");
-  bubble.innerHTML = role === "assistant" ? renderMarkdown(content, mentioned, mentionedSkills, mentionedBases, mentionedPassives) : escHtml(content).replace(/\n/g, "<br/>");
-  wrap.appendChild(bubble);
-
-  elScroll.appendChild(wrap);
-  elScroll.scrollTop = elScroll.scrollHeight;
-
-  // 自动联动左侧：仅在实时收到新回复时自动跳转（切换历史对话时不强切左侧）
-  if (autoJump && role === "assistant") {
-    if (passivePath && passivePath.legs && passivePath.legs.length) {
-      showPassivePathOnTree(passivePath);
-      if (window.innerWidth <= 900) switchMobilePane("right");
-    } else if (jumpToSkillFirst) {
-      openSkillDetail(mentionedSkills[0].slug);
-      if (window.innerWidth <= 900) switchMobilePane("right");
-    } else if (mentioned.length) {
-      openUniqueDetail(mentioned[0].slug);
-      if (window.innerWidth <= 900) switchMobilePane("right");
-    } else if (mentionedBases.length) {
-      openBaseItem(mentionedBases[0].name, mentionedBases[0].category);
-      if (window.innerWidth <= 900) switchMobilePane("right");
-    }
-  }
-  return wrap;
-}
-
-function selectLinkedChip(btn, type, slug, extra) {
-  btn.closest(".msg").querySelectorAll(".linked-chip").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  if (type === "skill") openSkillDetail(slug);
-  else if (type === "base") openBaseItem(slug, extra || "");
-  else if (type === "passive") openPassiveNode(slug);
-  else openUniqueDetail(slug);
-}
-
-function askExample(text) { elInput.value = text; sendChat(); }
-
-function setBusyUI(busy) {
-  isBusy = busy;
-  document.getElementById("send-btn").style.display = busy ? "none" : "inline-block";
-  document.getElementById("stop-btn").style.display = busy ? "inline-block" : "none";
-}
-
-function stopChat() {
-  if (!isBusy) return;
-  const reqId = currentRequestId;
-  if (reqId) {
-    fetch("/api/chat_cancel", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ request_id: reqId }),
-    }).catch(() => {});
-  }
-  if (currentAbortController) {
-    currentAbortController.abort();
-    currentAbortController = null;
-  }
-}
-
-async function sendChat() {
-  const text = elInput.value.trim();
-  if (!text || isBusy) return;
-  setBusyUI(true);
-  elInput.value = "";
-
-  currentAbortController = new AbortController();
-  currentRequestId = "req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
-
-  const conv = getActiveConv();
-  if (conv && !conv.messages.length && !conv.customTitle) {
-    conv.title = text.slice(0, 14) + (text.length > 14 ? "…" : "");
-    renderConvBar();
-  }
-  if (conv) {
-    conv.messages.push({ role: "user", content: text });
-    saveConversations();
-  }
-
-  appendMessage("user", text);
-  chatHistory.push({ role: "user", content: text });
-
-  // 实时计时器 + 简化进度卡片
-  const loadingEl = document.createElement("div");
-  loadingEl.className = "msg assistant";
-  loadingEl.innerHTML = `
-    <div class="progress-card">
-      <div class="progress-hdr">
-        <div class="progress-title"><span class="pulse-dot"></span><span id="prog-latest">正在思考并检索本地数据库…</span></div>
-        <span class="progress-timer" id="prog-timer">0.0s</span>
-      </div>
-      <div class="progress-steps" id="prog-steps">
-        <div class="progress-step latest">▸ 准备发起请求…</div>
-      </div>
-    </div>`;
-  elScroll.appendChild(loadingEl);
-  elScroll.scrollTop = elScroll.scrollHeight;
-
-  const startMs = Date.now();
-  const reqIdForPoll = currentRequestId;
-  const timerHandle = setInterval(() => {
-    const elT = document.getElementById("prog-timer");
-    if (elT) elT.textContent = ((Date.now() - startMs) / 1000).toFixed(1) + "s";
-  }, 100);
-  const pollHandle = setInterval(async () => {
-    try {
-      const p = await fetch("/api/chat_progress/" + encodeURIComponent(reqIdForPoll)).then(r => r.json());
-      const steps = p.steps || [];
-      if (!steps.length) return;
-      const elLatest = document.getElementById("prog-latest");
-      const elList = document.getElementById("prog-steps");
-      if (elLatest) elLatest.textContent = steps[steps.length - 1];
-      if (elList) {
-        const recent = steps.slice(-4);
-        elList.innerHTML = recent.map((s, idx) =>
-          `<div class="progress-step ${idx === recent.length - 1 ? "latest" : ""}">${idx === recent.length - 1 ? "▸ " : "✓ "}${escHtml(s)}</div>`
-        ).join("");
-      }
-      elScroll.scrollTop = elScroll.scrollHeight;
-    } catch (_) {}
-  }, 450);
-
-  const stopTimers = () => { clearInterval(timerHandle); clearInterval(pollHandle); };
-
-  try {
-    const resp = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: currentAbortController.signal,
-      body: JSON.stringify({
-        messages: chatHistory,
-        base_url: elUrl.value.trim(),
-        api_key: elKey.value.trim(),
-        model: elModel.value.trim(),
-        fast_model: elFastModel.value.trim(),
-        concise: CONCISE_MODE,
-        request_id: currentRequestId,
-        mode: document.getElementById("agent-mode").value,
-      }),
-    });
-    const data = await resp.json();
-    stopTimers();
-    loadingEl.remove();
-    if (data.cancelled) {
-      appendMessage("error", "已手动停止本次回答。", null, null, null, null, null, false);
-      chatHistory.pop();
-      if (conv) { conv.messages.pop(); saveConversations(); }
-    } else if (!resp.ok || data.error) {
-      appendMessage("error", "请求失败：" + (data.error || resp.statusText), null, null, null, null, null, false);
-      chatHistory.pop();
-      if (conv) { conv.messages.pop(); saveConversations(); }
-    } else {
-      const elapsedSec = data.elapsed_sec ?? Number(((Date.now() - startMs) / 1000).toFixed(1));
-      chatHistory.push({ role: "assistant", content: data.reply });
-      if (conv) {
-        conv.messages.push({
-          role: "assistant",
-          content: data.reply,
-          toolTrace: data.tool_trace,
-          toolSkills: data.tool_skills,
-          routeInfo: data.route_info,
-          expertTrace: data.expert_trace,
-          passivePath: data.passive_path,
-          elapsedSec,
-        });
-        saveConversations();
-      }
-      appendMessage("assistant", data.reply, data.tool_trace, data.tool_skills, data.route_info, data.expert_trace, data.passive_path, true, elapsedSec);
-    }
-  } catch (err) {
-    stopTimers();
-    loadingEl.remove();
-    if (err.name === "AbortError") {
-      appendMessage("error", "已手动停止本次回答。", null, null, null, null, null, false);
-    } else {
-      appendMessage("error", "网络错误：" + err.message, null, null, null, null, null, false);
-    }
-    chatHistory.pop();
-    if (conv) { conv.messages.pop(); saveConversations(); }
-  } finally {
-    stopTimers();
-    currentAbortController = null;
-    currentRequestId = "";
-    setBusyUI(false);
-    elInput.focus();
-  }
-}
-
-elInput.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); }
-});
-
 /* ==================== 天赋规划器：加点 / 点数 / 搜索 / 图集渲染 ==================== */
 const TREE = {
   loaded: false,
@@ -3583,11 +1513,6 @@ const TREE = {
   previewCost: 0,
   previewOk: true,
   anointId: "",
-  aiNodes: new Set(),
-  aiEdges: new Set(),
-  aiLegs: [],
-  aiCost: 0,
-  aiStart: "",
   atlas: null,
   imgIcons: null,
   imgFrames: null,
@@ -4129,7 +2054,6 @@ function treeEdgeColorSet() {
     base: new Path2D(),
     alloc: new Path2D(),
     preview: new Path2D(),
-    ai: new Path2D(),
   };
 }
 
@@ -4178,7 +2102,7 @@ function renderTree() {
   // 放大到一定比例后再把所有小天赋也换成图标（此时视野里没几个，成本可控）
   const spriteAll = TREE.iconsReady && TREE.scale >= TREE.spriteZoom;
 
-  /* 1. 连线：底图 → 已加点 → 预览路径 → AI 路线 */
+  /* 1. 连线：底图 → 已加点 → 预览路径 */
   const paths = treeEdgeColorSet();
   for (const pair of TREE.edges) {
     const a = TREE.nodes[pair[0]];
@@ -4189,8 +2113,7 @@ function renderTree() {
     const bx = b.x * TREE.scale + TREE.ox, by = b.y * TREE.scale + TREE.oy;
     if (!inView(ax, ay) && !inView(bx, by)) continue;
     const key = treeEdgeKey(a.id, b.id);
-    if (TREE.aiEdges.has(key)) treeAddEdge(paths.ai, a, b);
-    else if (TREE.previewEdges.has(key)) treeAddEdge(paths.preview, a, b);
+    if (TREE.previewEdges.has(key)) treeAddEdge(paths.preview, a, b);
     else if (TREE.alloc.has(a.id) && TREE.alloc.has(b.id)) treeAddEdge(paths.alloc, a, b);
     else if (TREE.ascAlloc.has(a.id) && TREE.ascAlloc.has(b.id)) treeAddEdge(paths.alloc, a, b);
     else treeAddEdge(paths.base, a, b);
@@ -4210,9 +2133,6 @@ function renderTree() {
   ctx.shadowColor = "rgba(251, 146, 60, 0.7)";
   ctx.shadowBlur = 8;
   ctx.stroke(paths.preview);
-  ctx.strokeStyle = "#f0bd63";
-  ctx.shadowColor = "rgba(240, 189, 99, 0.75)";
-  ctx.stroke(paths.ai);
   ctx.restore();
 
   /* 2. 节点 */
@@ -4229,7 +2149,6 @@ function renderTree() {
     const hit = TREE.hoverId === n.id;
     const selected = TREE.selectedId === n.id;
     const onPreview = TREE.previewNodes.has(n.id);
-    const onAi = TREE.aiNodes.has(n.id) && !allocated;
     const isSearchHit = searching && TREE.searchHits.has(n.id);
     const anointed = TREE.anointId === n.id;
 
@@ -4272,7 +2191,6 @@ function renderTree() {
       if (allocated) fill = "#f0bd63";
       else if (canAlloc) fill = "#9aa7bf";
       if (onPreview) fill = "#fb923c";
-      if (onAi) fill = "#f5d08a";
       if (isSearchHit) fill = "#5ad3e0";
       if (anointed) fill = "#7be3db";
       const r = treeDotRadius(n) * (isStart ? 1.15 : 1);
@@ -4292,13 +2210,12 @@ function renderTree() {
 
     /* 状态描边 */
     const ringR = spriteOn ? Math.max(4, treeFrameRadius(n) * TREE.scale * 1.08) : treeDotRadius(n) + 2.4;
-    if (selected || hit || onPreview || onAi || isSearchHit || (canAlloc && !spriteOn)) {
+    if (selected || hit || onPreview ||  isSearchHit || (canAlloc && !spriteOn)) {
       ctx.beginPath();
       ctx.arc(sx, sy, ringR, 0, Math.PI * 2);
       if (selected) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2; }
       else if (hit) { ctx.strokeStyle = "rgba(255,255,255,0.92)"; ctx.lineWidth = 1.8; }
       else if (onPreview) { ctx.strokeStyle = TREE.previewOk ? "#fb923c" : "#c95d63"; ctx.lineWidth = 1.6; }
-      else if (onAi) { ctx.strokeStyle = "#f5d08a"; ctx.lineWidth = 1.4; }
       else if (isSearchHit) { ctx.strokeStyle = "#5ad3e0"; ctx.lineWidth = 1.4; }
       else { ctx.strokeStyle = "rgba(154, 167, 191, 0.5)"; ctx.lineWidth = 1; }
       ctx.stroke();
@@ -4614,12 +2531,7 @@ function renderTreeHud() {
 function updateTreeStatusBar() {
   const bar = treeEl("tree-status-bar");
   if (!bar) return;
-  let html = `<span>点击节点加点，再点一次退点 · 青色虚线为涂油专属（详情里可标记）· 滚轮缩放</span>`;
-  if (TREE.aiNodes.size) {
-    html += `<span class="tree-ai-chip">AI 路线 ${TREE.aiCost} 点` +
-      `<button onclick="applyTreeAiPath()">一键加点</button>` +
-      `<button onclick="clearTreePath()">清除</button></span>`;
-  }
+  const html = `<span>点击节点加点，再点一次退点 · 青色虚线为涂油专属（详情里可标记）· 滚轮缩放</span>`;
   bar.innerHTML = html;
 }
 
@@ -4901,65 +2813,6 @@ function copyTreeBuildLink() {
   } else {
     treeToast("链接已写进地址栏，手动复制即可");
   }
-}
-
-/* ---------- 与 AI 算点联动 ---------- */
-function clearTreePath() {
-  TREE.aiNodes = new Set();
-  TREE.aiEdges = new Set();
-  TREE.aiLegs = [];
-  TREE.aiCost = 0;
-  TREE.aiStart = "";
-  TREE.previewNodes = new Set();
-  TREE.previewEdges = new Set();
-  updateTreeStatusBar();
-  requestTreeRender();
-}
-
-async function showPassivePathOnTree(res) {
-  switchLeftTab("tree");
-  await ensureTreeLoaded();
-  const legs = (res && res.legs) || [];
-  TREE.aiNodes = new Set();
-  TREE.aiEdges = new Set();
-  TREE.aiLegs = legs;
-  TREE.aiCost = (res && res.total_points_required) || 0;
-  TREE.aiStart = (res && res.start) || "";
-  for (const leg of legs) {
-    const path = leg.path || [];
-    for (let i = 0; i < path.length; i++) {
-      TREE.aiNodes.add(path[i].id);
-      if (i > 0) TREE.aiEdges.add(treeEdgeKey(path[i - 1].id, path[i].id));
-    }
-  }
-  const startName = TREE.aiStart;
-  const group = TREE.classGroups.find(g =>
-    (g.names || []).includes(startName) || (g.ascendancies || []).some(a => a.name === startName));
-  if (group && group.start !== TREE.startId) setTreeClass(group.start, false);
-  if (TREE.aiNodes.size) treeFocusNodes([...TREE.aiNodes]);
-  updateTreeStatusBar();
-  requestTreeRender();
-  treeToast(`已高亮 AI 推荐路线：共 ${TREE.aiCost} 点`);
-}
-
-function applyTreeAiPath() {
-  if (!TREE.aiLegs.length) return;
-  let added = 0;
-  let blocked = 0;
-  for (const leg of TREE.aiLegs) {
-    for (const step of leg.path || []) {
-      const n = TREE.nodes[step.id];
-      if (!n || n.asc || n.id === TREE.startId) continue;
-      if (TREE.alloc.has(n.id)) continue;
-      if (treeRemaining("main") <= 0) { blocked += 1; continue; }
-      if (!treeCanEnter(n, "main")) continue;
-      TREE.alloc.add(n.id);
-      added += 1;
-    }
-  }
-  treeOnBuildChanged();
-  if (blocked) treeToast(`已加 ${added} 点；还有 ${blocked} 点因点数不足没加`, true);
-  else treeToast(added ? `已按 AI 路线加 ${added} 点` : "这些节点已经都在加点里了");
 }
 
 /* ==================== 左侧：升华职业图鉴 ==================== */
